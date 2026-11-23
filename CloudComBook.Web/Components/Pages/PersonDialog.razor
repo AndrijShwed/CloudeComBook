@@ -107,6 +107,7 @@
                         <MudSelectItem T="string" Value="@("виключений з в/о")">виключений з в/о</MudSelectItem>
                         <MudSelectItem T="string" Value="@("бронь")">бронь</MudSelectItem>
                         <MudSelectItem T="string" Value="@("загинув на війні")">загинув на війні</MudSelectItem>
+                        <MudSelectItem T="string" Value="@("вибув")">вибув</MudSelectItem>
                     </MudSelect>
                 </MudItem>
 
@@ -244,7 +245,7 @@
             }
         }
 
-        if (Item.Status == "помер" || Item.Status == "загинув на війні")
+        if (Item.Status == "помер" || Item.Status == "загинув на війні" || Item.Status == "вибув")
         {
             Item.Registr = "ні";
         }
@@ -271,7 +272,7 @@
     {
         Item.Status = status;
 
-        if (status == "помер" || status == "загинув на війні")
+        if (status == "помер" || status == "загинув на війні" || status == "вибув")
         {
             Item.Registr = "ні";
         }
