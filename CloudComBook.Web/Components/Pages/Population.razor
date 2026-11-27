@@ -1,0 +1,129 @@
+﻿@page "/population"
+@using System.Globalization
+@using CloudComBook.Shared.DTOs
+@using CloudComBook.Web.Services
+@using Microsoft.AspNetCore.Authorization
+@using MudBlazor
+@inject ApiService Api
+@attribute [Authorize]
+
+<PageTitle>Кількість населення</PageTitle>
+
+<MudText Typo="Typo.h4" Class="mb-4">Кількість населення</MudText>
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+else if (_error != null)
+{
+    <MudAlert Severity="Severity.Warning">@_error</MudAlert>
+}
+else if (_villages.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">Даних про кількість населення немає.</MudAlert>
+}
+else
+{
+    <MudPaper Class="pa-3">
+        <MudSimpleTable Dense="true" Hover="true" Style="overflow-x: auto;">
+            <thead>
+                <tr>
+                    <th style="background-color: lightgreen;">Населений пункт</th>
+                    @foreach (var y in _years)
+                    {
+                        <th style="background-color: lightgreen; text-align: right;">@y</th>
+                    }
+                    <th style="background-color: lightgreen; text-align: right;">Зараз</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var v in _villages)
+                {
+                    <tr>
+                        <td>@v</td>
+                        @foreach (var y in _years)
+                        {
+                            <td style="text-align: right;">@(Get(v, y)?.ToString() ?? "—")</td>
+                        }
+                        <td style="text-align: right;">@(_now.TryGetValue(v, out var n) ? n.ToString() : "—")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td><b>Разом по громаді</b></td>
+                    @foreach (var y in _years)
+                    {
+                        <td style="text-align: right;"><b>@Total(y)</b></td>
+                    }
+                    <td style="text-align: right;"><b>@_villages.Sum(v => _now.GetValueOrDefault(v))</b></td>
+                </tr>
+                <tr>
+                    <td>Зміна до попереднього року</td>
+                    @for (var i = 0; i < _years.Count; i++)
+                    {
+                        if (i == 0)
+                        {
+                            <td style="text-align: right;">—</td>
+                        }
+                        else
+                        {
+                            var diff = Total(_years[i]) - Total(_years[i - 1]);
+                            <td style="text-align: right; color: @(diff > 0 ? "#2e7d32" : diff < 0 ? "#c62828" : "inherit");">
+                                @(diff > 0 ? $"+{diff}" : diff.ToString())
+                            </td>
+                        }
+                    }
+                    <td style="text-align: right;">—</td>
+                </tr>
+            </tfoot>
+        </MudSimpleTable>
+
+        <MudText Typo="Typo.caption" Class="mt-3">
+            Колонки з роками це знімки на кінець року. «Зараз» це кількість зареєстрованих мешканців,
+            які значаться в реєстрі (без померлих), тож з останнім знімком може не збігатися.
+        </MudText>
+    </MudPaper>
+}
+
+@code {
+    private bool _loading = true;
+    private string? _error;
+
+    private List<int> _years = new();
+    private List<string> _villages = new();
+    private Dictionary<(string Village, int Year), int> _values = new();
+    private Dictionary<string, int> _now = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        var (data, error) = await Api.GetPopulationSnapshotsAsync();
+
+        if (error != null)
+        {
+            _error = error;
+            _loading = false;
+            return;
+        }
+
+        _now = await Api.GetPopulationNowAsync();
+
+        _years = data.Select(d => d.Year).Distinct().OrderBy(y => y).ToList();
+        _values = data.GroupBy(d => (d.Village, d.Year))
+                      .ToDictionary(g => g.Key, g => g.Last().Count);
+
+        _villages = data.Select(d => d.Village)
+                        .Union(_now.Keys)
+                        .Distinct()
+                        .OrderBy(v => v, StringComparer.Create(new CultureInfo("uk-UA"), true))
+                        .ToList();
+
+        _loading = false;
+    }
+
+    private int? Get(string village, int year) =>
+        _values.TryGetValue((village, year), out var count) ? count : null;
+
+    private int Total(int year) => _villages.Sum(v => Get(v, year) ?? 0);
+}

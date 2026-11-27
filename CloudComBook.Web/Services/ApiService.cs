@@ -630,4 +630,21 @@ public class ApiService
         return await _http.GetFromJsonAsync<List<AuditLogEntry>>("api/Audit?" + string.Join("&", query))
                ?? new List<AuditLogEntry>();
     }
+
+    public async Task<(List<PopulationSnapshotDto> Data, string? Error)> GetPopulationSnapshotsAsync()
+    {
+        var response = await _http.GetAsync("api/Population/snapshots");
+
+        if (!response.IsSuccessStatusCode)
+            return (new List<PopulationSnapshotDto>(),
+                    await ReadErrorAsync(response) ?? "Не вдалося завантажити дані.");
+
+        var data = await response.Content.ReadFromJsonAsync<List<PopulationSnapshotDto>>()
+                   ?? new List<PopulationSnapshotDto>();
+        return (data, null);
+    }
+
+    public async Task<Dictionary<string, int>> GetPopulationNowAsync() =>
+        await _http.GetFromJsonAsync<Dictionary<string, int>>("api/People/population-by-village")
+        ?? new Dictionary<string, int>();
 }
