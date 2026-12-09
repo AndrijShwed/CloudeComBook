@@ -8,7 +8,7 @@ public static class DocumentTypeConfig
     {
         ["family_composition"] = "Довідка про склад сім'ї",
         ["characteristic"] = "Характеристика",
-        ["testament"] = "Заява (заповіт)",
+        ["testament"] = "Заповіт",
         ["subsidy"] = "Довідка на субсидію",
         ["benefits"] = "Довідка на пільги",
         ["testament_registration"] = "Заява про реєстрацію заповіту"

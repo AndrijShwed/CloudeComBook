@@ -19,6 +19,7 @@ public class DocumentsController : ControllerBase
     private readonly IPersonRepository _personRepo;
     private readonly IHouseRepository _houseRepo;
     private readonly IDocumentTemplateRepository _templateRepo;
+    private readonly ICommunityRepository _community;
     private readonly IUserRepository _userRepo; // припущення: репозиторій користувачів з профілем
     private readonly OpenXmlDocumentService _docService = new();
 
@@ -185,6 +186,15 @@ public class DocumentsController : ControllerBase
             fields["sutreet"] = currentUser?.Street ?? "";
             fields["uah"] = currentUser?.House ?? "";
             fields["puhone"] = currentUser?.Phone ?? "";
+            fields["cuommunity"] = currentUser?.CommunityId is int id
+                ? await GetActiveCommunityNameAsync(id)
+                : string.Empty;
+
+            async Task<string> GetActiveCommunityNameAsync(int communityId)
+            {
+                var community = await _community.GetByIdAsync(communityId);
+                return community is { IsActive: true } ? community.Name ?? string.Empty : string.Empty;
+            }
         }
 
         var templateBytes = await System.IO.File.ReadAllBytesAsync(templatePath);
