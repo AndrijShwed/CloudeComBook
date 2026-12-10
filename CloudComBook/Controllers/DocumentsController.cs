@@ -27,12 +27,14 @@ public class DocumentsController : ControllerBase
         IPersonRepository personRepo,
         IHouseRepository houseRepo,
         IDocumentTemplateRepository templateRepo,
-        IUserRepository userRepo)
+        IUserRepository userRepo,
+        ICommunityRepository communityRepo)
     {
         _personRepo = personRepo;
         _houseRepo = houseRepo;
         _templateRepo = templateRepo;
         _userRepo = userRepo;
+        _community = communityRepo;
     }
 
 
