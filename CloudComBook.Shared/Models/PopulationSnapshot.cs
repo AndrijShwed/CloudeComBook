@@ -7,4 +7,5 @@ public class PopulationSnapshot
     public int? Year { get; set; }
     public int? Population { get; set; }
     public DateTime? CreatedAt { get; set; }
+    public int? CommunityId { get; set; }
 }

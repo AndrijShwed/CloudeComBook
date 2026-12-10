@@ -23,4 +23,12 @@
     <Content Update="appsettings*.json" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <Target Name="DeployCloudComBookWebToWsl"
+          AfterTargets="Publish"
+          Condition="'$(CloudComBookDeployToWsl)' == 'true'">
+    <Error Condition="'$(CloudComBookWslDistribution)' == ''"
+           Text="Set the WSL distribution in the UbuntuWsl publish profile." />
+    <Exec Command="powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\DeployToUbuntuWsl.ps1&quot; -PublishDirectory &quot;$(PublishDir).&quot; -WslDistribution &quot;$(CloudComBookWslDistribution)&quot; -RemoteAppDirectory &quot;$(CloudComBookRemoteAppDirectory)&quot; -ServiceName &quot;$(CloudComBookServiceName)&quot; -ExpectedAssembly CloudComBook.Web.dll" />
+  </Target>
+
 </Project>

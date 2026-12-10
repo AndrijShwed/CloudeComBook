@@ -25,7 +25,9 @@ public static class AccountEndpoints
                 returnUrl = "/";
 
             var client = httpClientFactory.CreateClient();
-            client.BaseAddress = new Uri(configuration["ApiBaseUrl"] ?? "https://localhost:7079/");
+            var apiBase = (configuration["ApiBaseUrl"] ?? "https://localhost:7079")
+                .TrimEnd('/') + "/";
+            client.BaseAddress = new Uri(apiBase);
 
             var response = await client.PostAsJsonAsync("api/auth/login",
                 new LoginRequest(login, password));

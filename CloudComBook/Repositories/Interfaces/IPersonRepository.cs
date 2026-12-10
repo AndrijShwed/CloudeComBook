@@ -25,7 +25,7 @@ public interface IPersonRepository
     Task<int> CreateAsync(Person person);
     Task<bool> UpdateAsync(Person person);
     Task<bool> DeleteAsync(int id);
-    Task<Dictionary<string, int>> GetPopulationByVillageAsync();
+    Task<Dictionary<string, int>> GetPopulationByVillageAsync(int? communityId = null);
     Task<bool> ExistsAsync(string lastName, string name, string? surname, DateTime? dateOfBirth);
     Task<IEnumerable<Person>> GetByAddressAsync(int villageStreetId, string numbOfHouse, int? id);
 }

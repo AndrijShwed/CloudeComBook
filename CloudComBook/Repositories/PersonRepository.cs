@@ -194,8 +194,9 @@ public class PersonRepository : IPersonRepository
         return rows > 0;
     }
 
-    public async Task<Dictionary<string, int>> GetPopulationByVillageAsync()
+    public async Task<Dictionary<string, int>> GetPopulationByVillageAsync(int? communityId = null)
     {
+        communityId ??= _user.CommunityId;
         using var conn = _db.CreateConnection();
         var result = await conn.QueryAsync<(string Village, int Count)>(
             $@"SELECT v.name AS Village, COUNT(*) AS Count
@@ -206,7 +207,7 @@ public class PersonRepository : IPersonRepository
             AND p.registr = 'так'
             AND {Scope}
           GROUP BY v.name",
-            new { communityId = _user.CommunityId });
+            new { communityId });
 
         return result.ToDictionary(r => r.Village, r => r.Count);
     }

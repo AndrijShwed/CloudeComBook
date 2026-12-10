@@ -55,6 +55,9 @@ nunit-*.xml
 [Rr]eleasePS/
 dlldata.c
 
+# Local machine configuration can contain database and signing secrets
+**/appsettings.Local.json
+
 # Benchmark Results
 BenchmarkDotNet.Artifacts/
 
@@ -185,6 +188,8 @@ publish/
 # Note: Comment the next line if you want to checkin your web deploy settings,
 # but database connection strings (with potential passwords) will be unencrypted
 *.pubxml
+!CloudComBook.Web/Properties/PublishProfiles/UbuntuWsl.pubxml
+!CloudComBook/Properties/PublishProfiles/UbuntuWslApi.pubxml
 *.publishproj
 
 # Microsoft Azure Web App publish settings. Comment the next line if you want to

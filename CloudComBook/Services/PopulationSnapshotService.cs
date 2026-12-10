@@ -22,19 +22,19 @@ public class PopulationSnapshotService : BackgroundService
         {
             try
             {
-                await CheckAndCreateSnapshot();
+                await CheckAndCreateSnapshotsAsync(stoppingToken);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Помилка при створенні population snapshot");
             }
 
-            // Перевіряємо раз на день
-            await Task.Delay(TimeSpan.FromHours(24), stoppingToken);
+            var nextCheck = DateTime.Today.AddDays(1);
+            await Task.Delay(nextCheck - DateTime.Now, stoppingToken);
         }
     }
 
-    private async Task CheckAndCreateSnapshot()
+    private async Task CheckAndCreateSnapshotsAsync(CancellationToken stoppingToken)
     {
         var today = DateTime.Now;
 
@@ -45,30 +45,34 @@ public class PopulationSnapshotService : BackgroundService
         using var scope = _serviceProvider.CreateScope();
         var personRepo = scope.ServiceProvider.GetRequiredService<IPersonRepository>();
         var snapshotRepo = scope.ServiceProvider.GetRequiredService<IPopulationSnapshotRepository>();
+        var communityRepo = scope.ServiceProvider.GetRequiredService<ICommunityRepository>();
 
         var currentYear = today.Year;
-
-        // Перевіряємо чи snapshot вже існує для цього року
-        var existing = await snapshotRepo.SearchAsync(currentYear.ToString());
-        if (existing.Any())
+        var communities = await communityRepo.GetAllAsync();
+        foreach (var community in communities.Where(c => c.IsActive))
         {
-            _logger.LogInformation($"Snapshot для {currentYear} року вже існує");
-            return;
-        }
+            stoppingToken.ThrowIfCancellationRequested();
+            var population = await personRepo.GetPopulationByVillageAsync(community.Id);
 
-        var population = await personRepo.GetPopulationByVillageAsync();
-
-        foreach (var (village, count) in population)
-        {
-            await snapshotRepo.CreateAsync(new PopulationSnapshot
+            foreach (var (village, count) in population)
             {
-                SettlementName = village,
-                Year = currentYear,
-                Population = count,
-                CreatedAt = DateTime.Now
-            });
+                if (await snapshotRepo.ExistsForYearAndVillageAsync(currentYear, village, community.Id))
+                {
+                    await snapshotRepo.UpdateByYearAndVillageAsync(currentYear, village, count, community.Id);
+                    continue;
+                }
+
+                await snapshotRepo.CreateAsync(new PopulationSnapshot
+                {
+                    SettlementName = village,
+                    Year = currentYear,
+                    Population = count,
+                    CommunityId = community.Id,
+                    CreatedAt = DateTime.Now
+                });
+            }
         }
 
-        _logger.LogInformation($"Population snapshot для {currentYear} року створено успішно");
+        _logger.LogInformation("Population snapshots for {Year} created or refreshed", currentYear);
     }
 }

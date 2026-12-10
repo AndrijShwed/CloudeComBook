@@ -22,7 +22,37 @@
 
             <div class="form-group mb-3">
                 <label for="Password">Пароль</label>
-                <input type="password" id="Password" name="Password" class="form-control" required />
+                <div class="input-group">
+                    <input type="@(_showPassword ? "text" : "password")"
+                           id="Password"
+                           name="Password"
+                           class="form-control"
+                           autocomplete="current-password"
+                           required />
+                    <button type="button"
+                            class="btn btn-outline-secondary"
+                            aria-label="@(_showPassword ? "Приховати пароль" : "Показати пароль")"
+                            aria-pressed="@_showPassword"
+                            title="@(_showPassword ? "Приховати пароль" : "Показати пароль")"
+                            @onclick="TogglePasswordVisibility">
+                        @if (_showPassword)
+                        {
+                            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M3 3l18 18" />
+                                <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                                <path d="M9.9 5.2A11.5 11.5 0 0 1 12 5c5 0 8.3 3.1 10 7-.7 1.6-1.7 3-3 4.1" />
+                                <path d="M6.2 6.2C4.3 7.3 2.9 9 2 12c1.7 3.9 5 7 10 7 1.1 0 2.1-.2 3-.5" />
+                            </svg>
+                        }
+                        else
+                        {
+                            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        }
+                    </button>
+                </div>
             </div>
 
             <button type="submit" class="btn btn-primary w-100">Увійти</button>
@@ -38,5 +68,8 @@
     public string? ReturnUrl { get; set; }
 
     private bool HasError => Error == "1";
+    private bool _showPassword;
+
+    private void TogglePasswordVisibility() => _showPassword = !_showPassword;
 }
 

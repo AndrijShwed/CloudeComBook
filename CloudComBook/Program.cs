@@ -9,6 +9,15 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Local secrets stay out of tracked appsettings and published output.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+    builder.Configuration.AddEnvironmentVariables();
+    if (args.Length > 0)
+        builder.Configuration.AddCommandLine(args);
+}
+
 // Add services to the container.
 builder.Services.AddControllers();
 builder.Services.Configure<JwtOptions>(
