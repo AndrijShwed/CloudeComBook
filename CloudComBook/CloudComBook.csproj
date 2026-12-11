@@ -38,7 +38,9 @@
           Condition="'$(CloudComBookDeployToWslApi)' == 'true'">
     <Error Condition="'$(CloudComBookWslDistribution)' == ''"
            Text="Set the WSL distribution in the UbuntuWslApi publish profile." />
-    <Exec Command="powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\DeployToUbuntuWsl.ps1&quot; -PublishDirectory &quot;$(PublishDir).&quot; -WslDistribution &quot;$(CloudComBookWslDistribution)&quot; -RemoteAppDirectory &quot;$(CloudComBookRemoteAppDirectory)&quot; -ServiceName &quot;$(CloudComBookServiceName)&quot; -ExpectedAssembly CloudComBook.dll -PreserveDirectories DocTemplates/" />
+    <Error Condition="'$(CloudComBookPersistentDataDirectory)' == '' or '$(CloudComBookLegacyTemplatesDirectory)' == ''"
+           Text="Configure persistent template storage in the UbuntuWslApi publish profile." />
+    <Exec Command="powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\DeployToUbuntuWsl.ps1&quot; -PublishDirectory &quot;$(PublishDir).&quot; -WslDistribution &quot;$(CloudComBookWslDistribution)&quot; -RemoteAppDirectory &quot;$(CloudComBookRemoteAppDirectory)&quot; -ServiceName &quot;$(CloudComBookServiceName)&quot; -ExpectedAssembly CloudComBook.dll -PersistentDataDirectory &quot;$(CloudComBookPersistentDataDirectory)&quot; -MigrateFromDirectory &quot;$(CloudComBookLegacyTemplatesDirectory)&quot;" />
   </Target>
 
 </Project>

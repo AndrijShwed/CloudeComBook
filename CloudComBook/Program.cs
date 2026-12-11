@@ -118,6 +118,7 @@ builder.Services.AddScoped<IPopulationSnapshotRepository, PopulationSnapshotRepo
 builder.Services.AddHostedService<PopulationSnapshotService>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IDocumentTemplateRepository, DocumentTemplateRepository>();
+builder.Services.AddSingleton<DocumentTemplateStorage>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<IPopulationRepository, PopulationRepository>();

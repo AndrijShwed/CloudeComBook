@@ -40,6 +40,7 @@ public class DocumentsController : ControllerBase
     private readonly IDocumentTemplateRepository _templateRepo;
     private readonly ICommunityRepository _community;
     private readonly IUserRepository _userRepo; // припущення: репозиторій користувачів з профілем
+    private readonly DocumentTemplateStorage _templateStorage;
     private readonly OpenXmlDocumentService _docService = new();
 
     public DocumentsController(
@@ -47,13 +48,15 @@ public class DocumentsController : ControllerBase
         IHouseRepository houseRepo,
         IDocumentTemplateRepository templateRepo,
         IUserRepository userRepo,
-        ICommunityRepository communityRepo)
+        ICommunityRepository communityRepo,
+        DocumentTemplateStorage templateStorage)
     {
         _personRepo = personRepo;
         _houseRepo = houseRepo;
         _templateRepo = templateRepo;
         _userRepo = userRepo;
         _community = communityRepo;
+        _templateStorage = templateStorage;
     }
 
 
@@ -81,7 +84,7 @@ public class DocumentsController : ControllerBase
         if (template == null || string.IsNullOrWhiteSpace(template.Name))
             return BadRequest("Шаблон документу не знайдено. Завантажте шаблон через адмін панель.");
 
-        var templatePath = Path.Combine(Directory.GetCurrentDirectory(), "DocTemplates", template.Name);
+        var templatePath = _templateStorage.GetPath(request.TemplateType);
         if (!System.IO.File.Exists(templatePath))
             return BadRequest("Файл шаблону відсутній на сервері.");
 

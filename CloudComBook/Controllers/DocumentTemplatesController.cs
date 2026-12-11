@@ -18,15 +18,17 @@ public class DocumentTemplatesController : ControllerBase
 
     private readonly IDocumentTemplateRepository _repo;
     private readonly IAuditService _audit;
+    private readonly DocumentTemplateStorage _storage;
 
-    public DocumentTemplatesController(IDocumentTemplateRepository repo, IAuditService audit)
+    public DocumentTemplatesController(
+        IDocumentTemplateRepository repo,
+        IAuditService audit,
+        DocumentTemplateStorage storage)
     {
         _repo = repo;
         _audit = audit;
+        _storage = storage;
     }
-
-    private static string TemplatesFolder =>
-        Path.Combine(Directory.GetCurrentDirectory(), "DocTemplates");
 
     // Шаблони спільні для всіх громад, тому змінювати їх може лише супер-адмін
     [Authorize(Roles = "superadmin")]
@@ -56,18 +58,27 @@ public class DocumentTemplatesController : ControllerBase
                 return BadRequest("Файл не є коректним документом Word.");
         }
 
-        Directory.CreateDirectory(TemplatesFolder);
+        _storage.EnsureDirectoryExists();
 
-        string fileName = $"{type}.docx";
-        string filePath = Path.Combine(TemplatesFolder, fileName);
-        string tempPath = filePath + ".tmp";
+        string fileName = _storage.GetFileName(type);
+        string filePath = _storage.GetPath(type);
+        string tempPath = Path.Combine(Path.GetDirectoryName(filePath)!, $".{type}.{Guid.NewGuid():N}.tmp");
 
-        // спочатку у тимчасовий файл, щоб обірване завантаження не зіпсувало чинний шаблон
-        await using (var stream = new FileStream(tempPath, FileMode.Create))
+        try
         {
-            await file.CopyToAsync(stream);
+            // Temporary name is unique so simultaneous uploads do not overwrite each other's staging file.
+            await using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await file.CopyToAsync(stream);
+                await stream.FlushAsync();
+            }
+            System.IO.File.Move(tempPath, filePath, overwrite: true);
         }
-        System.IO.File.Move(tempPath, filePath, overwrite: true);
+        finally
+        {
+            if (System.IO.File.Exists(tempPath))
+                System.IO.File.Delete(tempPath);
+        }
 
         var template = await _repo.GetByTypeAsync(type);
 
@@ -109,7 +120,7 @@ public class DocumentTemplatesController : ControllerBase
         if (template == null || string.IsNullOrWhiteSpace(template.Name))
             return NotFound();
 
-        string filePath = Path.Combine(TemplatesFolder, template.Name);
+        string filePath = _storage.GetPath(type);
 
         if (!System.IO.File.Exists(filePath))
             return NotFound();
@@ -119,7 +130,7 @@ public class DocumentTemplatesController : ControllerBase
         return File(
             bytes,
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-            template.Name);
+            _storage.GetFileName(type));
     }
 
     [HttpGet("exists/{type}")]
@@ -133,7 +144,7 @@ public class DocumentTemplatesController : ControllerBase
         if (template == null || string.IsNullOrWhiteSpace(template.Name))
             return Ok(false);
 
-        return Ok(System.IO.File.Exists(Path.Combine(TemplatesFolder, template.Name)));
+        return Ok(System.IO.File.Exists(_storage.GetPath(type)));
     }
 
     [HttpGet("status")]
