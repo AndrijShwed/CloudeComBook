@@ -60,6 +60,45 @@ builder.Services.AddAuthentication(options =>
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
         ClockSkew = TimeSpan.Zero
     };
+
+    // Reject previously issued JWTs after an account is disabled, its role changes,
+    // or it is moved to another community. Otherwise the old claims stay usable
+    // until their expiration time.
+    options.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async context =>
+        {
+            var principal = context.Principal;
+            if (!int.TryParse(principal?.FindFirst("UserId")?.Value, out var userId))
+            {
+                context.Fail("The token does not identify a user.");
+                return;
+            }
+
+            try
+            {
+                var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
+                var user = await users.GetByIdAsync(userId);
+                var tokenCommunity = principal?.FindFirst("community_id")?.Value;
+                var currentCommunity = user?.CommunityId?.ToString() ?? string.Empty;
+
+                if (user is null || !user.IsActive
+                    || principal is null || !principal.IsInRole(user.Role)
+                    || !string.Equals(tokenCommunity, currentCommunity, StringComparison.Ordinal))
+                {
+                    context.Fail("The account is inactive or its permissions have changed.");
+                }
+            }
+            catch (Exception ex)
+            {
+                var logger = context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("JwtTokenValidation");
+                logger.LogError(ex, "Could not verify current account permissions for user {UserId}", userId);
+                context.Fail("Could not verify the current account permissions.");
+            }
+        }
+    };
 });
 
 builder.Services.AddAuthorization();

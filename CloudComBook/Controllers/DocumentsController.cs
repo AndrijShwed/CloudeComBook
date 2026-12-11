@@ -16,6 +16,25 @@ namespace CloudComBook.API.Controllers;
 [Authorize(Roles = "user,admin")]
 public class DocumentsController : ControllerBase
 {
+    private static readonly IReadOnlyDictionary<string, HashSet<string>> AllowedExtraFields =
+        new Dictionary<string, HashSet<string>>(StringComparer.Ordinal)
+        {
+            [DocumentTemplateTypes.FamilyComposition] = new(StringComparer.Ordinal) { "НомерДовідки" },
+            [DocumentTemplateTypes.Characteristic] = new(StringComparer.Ordinal) { "НомерДовідки" },
+            [DocumentTemplateTypes.Testament] = new(StringComparer.Ordinal)
+            {
+                "місценародження", "ПІБкому", "Датанародженнякому", "НомерЗаповіту"
+            },
+            [DocumentTemplateTypes.Subsidy] = new(StringComparer.Ordinal) { "НомерДовідки" },
+            [DocumentTemplateTypes.Benefits] = new(StringComparer.Ordinal) { "НомерДовідки" },
+            [DocumentTemplateTypes.TestamentRegistration] = new(StringComparer.Ordinal)
+            {
+                "regnumber", "place", "ПоштовийКодЗаповідача", "ДатаРеєстраціїЗаповіту"
+            }
+        };
+
+    private const int MaxExtraFieldLength = 1000;
+
     private readonly IPersonRepository _personRepo;
     private readonly IHouseRepository _houseRepo;
     private readonly IDocumentTemplateRepository _templateRepo;
@@ -41,6 +60,20 @@ public class DocumentsController : ControllerBase
     [HttpPost("generate")]
     public async Task<IActionResult> Generate([FromBody] GenerateDocumentRequest request)
     {
+        if (string.IsNullOrWhiteSpace(request.TemplateType)
+            || !AllowedExtraFields.TryGetValue(request.TemplateType, out var allowedFields))
+            return BadRequest("Невідомий тип документа.");
+
+        if (request.ExtraFields is null
+            || request.ExtraFields.Count > allowedFields.Count
+            || request.ExtraFields.Any(field =>
+                !allowedFields.Contains(field.Key)
+                || field.Value is null
+                || field.Value.Length > MaxExtraFieldLength))
+        {
+            return BadRequest("Передано неприпустимі або завеликі додаткові поля документа.");
+        }
+
         var person = await _personRepo.GetByIdAsync(request.PersonId);
         if (person == null) return NotFound("Особу не знайдено.");
 
