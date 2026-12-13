@@ -173,24 +173,19 @@
                         </MudItem>
 
                         <MudItem xs="12" sm="4" md="2">
-                            <MudSelect T="string"
-                                       Label="Будинок"
-                                       Value="Vm.Filter.HouseNumb"
-                                       ValueChanged="@((string? v) => Vm.Filter.HouseNumb = v)"
-                                       Variant="Variant.Outlined"
-                                       Clearable="true"
-                                       Disabled="Vm.Filter.StreetId == null"
-                                       Margin="Margin.Dense"
-                                       Dense="true">
-
-                                @foreach (var h in Vm.Houses)
-                                {
-                                    <MudSelectItem T="string" Value="@h.NumbOfHouse">
-                                        @h.NumbOfHouse
-                                    </MudSelectItem>
-                                }
-
-                            </MudSelect>
+                            <MudAutocomplete T="string"
+                                             Label="Будинок"
+                                             Value="Vm.Filter.HouseNumb"
+                                             ValueChanged="@((string? v) => Vm.Filter.HouseNumb = v)"
+                                             SearchFunc="SearchHouseNumbers"
+                                             ToStringFunc="@(value => value)"
+                                             CoerceText="true"
+                                             CoerceValue="true"
+                                             Immediate="true"
+                                             Variant="Variant.Outlined"
+                                             Clearable="true"
+                                             Disabled="Vm.Filter.StreetId == null"
+                                             Margin="Margin.Dense" />
                         </MudItem>
 
                         <MudItem xs="12" sm="6" md="1">
@@ -356,6 +351,25 @@
 
 @code
 {
+    private Task<IEnumerable<string>> SearchHouseNumbers(string value, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        IEnumerable<string> houseNumbers = Vm.Houses
+            .Select(house => house.NumbOfHouse)
+            .Where(number => !string.IsNullOrWhiteSpace(number))
+            .Select(number => number!);
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            houseNumbers = houseNumbers.Where(number =>
+                number.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult<IEnumerable<string>>(
+            houseNumbers.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+    }
+
     protected override async Task OnInitializedAsync()
     {
         await Vm.InitializeAsync();
