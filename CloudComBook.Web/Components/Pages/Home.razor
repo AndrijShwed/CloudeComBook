@@ -1,54 +1,206 @@
-﻿@* @page "/"
-
-<PageTitle>CloudComBook</PageTitle>
-
-<MudText Typo="Typo.h4">
-    CloudComBook
-</MudText>
-
-<MudDivider Class="my-4" />
-
-<MudText Typo="Typo.body1">
-    Ласкаво просимо до системи.
-</MudText>
-
-<MudText Typo="Typo.body1" Class="ml-6 mt-1">
-    Вкладка Люди.
-</MudText>
-
-<MudText Typo="Typo.body2" Class="ml-8 mt-1">
-    — У таблиці рожевим кольором позначено тих, хто проживає, але не зареєстрований у окрузі.
-</MudText>
-
-<MudText Typo="Typo.body2" Class="ml-8 mt-1">
-    — Чорним кольором позначено тих, хто помер.
-</MudText> *@
-
-
-
 @page "/"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
 <PageTitle>CloudComBook</PageTitle>
 
-<MudText Typo="Typo.h4">
-    CloudComBook
-</MudText>
+<style>
+    .home-dashboard {
+        --home-background: var(--mud-palette-background, #101923);
+        --home-surface: var(--mud-palette-surface, #1a2633);
+        --home-surface-soft: var(--mud-palette-action-default-hover, #202f40);
+        --home-border: var(--mud-palette-divider, #344353);
+        --home-text: var(--mud-palette-text-primary, #e7edf4);
+        --home-muted: var(--mud-palette-text-secondary, #aab6c4);
+        --home-accent: var(--mud-palette-primary, #5c86d2);
+        --home-banner-start: #1d2a3a;
+        --home-banner-end: #24364b;
+        --home-banner-muted: #b7c5d8;
+        --home-surface-hover: #1d2c3b;
+        box-sizing: border-box;
+        min-height: calc(100vh - 64px);
+        margin: 0 -24px -24px;
+        padding: 10px 10px 24px;
+        overflow: auto;
+        color: var(--home-text);
+        background: var(--home-background);
+    }
 
-<MudDivider Class="my-4" />
+    .home-dashboard *,
+    .home-dashboard *::before,
+    .home-dashboard *::after { box-sizing: border-box; }
 
-<MudText Typo="Typo.body1">
-    Ласкаво просимо до системи.
-</MudText>
+    .home-welcome {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+        min-height: 150px;
+        margin-bottom: 24px;
+        padding: 24px 32px;
+        border-radius: 14px;
+        color: var(--home-text);
+        background: linear-gradient(110deg, var(--home-banner-start), var(--home-banner-end));
+    }
 
-<MudText Typo="Typo.body1" Class="ml-6 mt-1">
-    Вкладка Люди.
-</MudText>
+    .home-welcome-copy { display: grid; gap: 8px; }
+    .home-welcome-copy h4 { color: var(--home-text); font-weight: 600; }
+    .home-welcome-copy p { max-width: 540px; color: var(--home-banner-muted); }
+    .home-welcome .mud-button-root {
+        min-height: 46px;
+        padding-inline: 18px;
+        border-radius: 9px;
+        background: var(--home-accent);
+        color: #fff;
+        white-space: nowrap;
+    }
 
-<MudText Typo="Typo.body2" Class="ml-8 mt-1">
-    — У таблиці рожевим кольором позначено тих, хто проживає, але не зареєстрований у окрузі.
-</MudText>
+    .home-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-bottom: 32px;
+    }
 
-<MudText Typo="Typo.body2" Class="ml-8 mt-1">
-    — Чорним кольором позначено тих, хто помер.
-</MudText>
+    .home-stat {
+        display: grid;
+        gap: 12px;
+        min-height: 128px;
+        padding: 20px 22px;
+        border: 1px solid var(--home-border);
+        border-radius: 12px;
+        background: var(--home-surface);
+    }
+
+    .home-stat > p { color: var(--home-muted); }
+    .home-stat-value { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .home-stat-value strong { font-size: 29px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .home-stat-value span { color: var(--home-muted); font-size: 12px; }
+    .home-section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+    .home-section-heading h6 { color: var(--home-text); font-weight: 600; }
+    .home-section-heading p { color: var(--home-muted); }
+
+    .home-module-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .home-module {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-height: 92px;
+        padding: 16px;
+        border: 1px solid var(--home-border);
+        border-radius: 11px;
+        background: var(--home-surface);
+        color: var(--home-text);
+        text-decoration: none;
+        transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease;
+    }
+
+    .home-module:hover,
+    .home-module:focus-visible { transform: translateY(-1px); border-color: var(--home-accent); background: var(--home-surface-hover); color: var(--home-text); }
+    .home-module:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 2px; }
+    .home-module-icon { display: grid; flex: 0 0 48px; width: 48px; height: 48px; place-items: center; border-radius: 11px; background: var(--home-surface-soft); color: var(--home-accent); }
+    .home-module-icon .mud-icon-root { font-size: 23px; }
+    .home-module-copy { display: grid; gap: 3px; min-width: 0; }
+    .home-module-copy strong { font-size: 14px; font-weight: 600; }
+    .home-module-copy small { color: var(--home-muted); font-size: 12px; }
+    .home-note { display: block; margin-top: 18px; color: var(--home-muted); }
+
+    .ccb-theme-light .home-dashboard {
+        --home-banner-start: #e7eef8;
+        --home-banner-end: #f5f7fb;
+        --home-banner-muted: #65758a;
+        --home-surface-hover: #edf3fb;
+    }
+
+    @@media (max-width: 1000px) {
+        .home-module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @@media (max-width: 700px) {
+        .home-welcome { align-items: flex-start; flex-direction: column; padding: 22px; }
+        .home-welcome-copy h4 { font-size: 1.4rem; }
+        .home-stats { grid-template-columns: 1fr; gap: 10px; margin-bottom: 24px; }
+        .home-stat { min-height: 90px; padding: 15px 18px; }
+        .home-section-heading { align-items: flex-start; flex-direction: column; }
+        .home-module-grid { grid-template-columns: 1fr; }
+    }
+
+    @@media (prefers-reduced-motion: reduce) {
+        .home-module { transition: none; }
+    }
+</style>
+
+<main class="home-dashboard">
+    <section class="home-welcome" aria-labelledby="home-welcome-title">
+        <div class="home-welcome-copy">
+            <MudText Typo="Typo.h4" id="home-welcome-title">Вітаємо у CloudComBook</MudText>
+            <MudText Typo="Typo.body1">Швидко переходьте до реєстрів і продовжуйте роботу з даними громади.</MudText>
+        </div>
+        <MudButton Href="/people"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.People">
+            Відкрити реєстр людей
+        </MudButton>
+    </section>
+
+    <section class="home-stats" aria-label="Ключові показники громади">
+        <article class="home-stat">
+            <MudText Typo="Typo.body2">Жителі в реєстрі</MudText>
+            <div class="home-stat-value"><strong>—</strong><span>мешканців</span></div>
+        </article>
+        <article class="home-stat">
+            <MudText Typo="Typo.body2">Будинки</MudText>
+            <div class="home-stat-value"><strong>—</strong><span>будинків</span></div>
+        </article>
+        <article class="home-stat">
+            <MudText Typo="Typo.body2">Населені пункти</MudText>
+            <div class="home-stat-value"><strong>—</strong><span>пунктів</span></div>
+        </article>
+    </section>
+
+    <section class="home-sections" aria-labelledby="home-sections-title">
+        <div class="home-section-heading">
+            <MudText Typo="Typo.h6" id="home-sections-title">Розділи системи</MudText>
+            <MudText Typo="Typo.body2">Оберіть потрібний реєстр</MudText>
+        </div>
+
+        <div class="home-module-grid">
+            <a class="home-module" href="/people">
+                <span class="home-module-icon"><MudIcon Icon="@Icons.Material.Filled.People" /></span>
+                <span class="home-module-copy"><strong>Люди</strong><small>Мешканці й пошук</small></span>
+            </a>
+            <a class="home-module" href="/houses">
+                <span class="home-module-icon"><MudIcon Icon="@Icons.Material.Filled.HomeWork" /></span>
+                <span class="home-module-copy"><strong>Будинки</strong><small>Адреси й площі</small></span>
+            </a>
+            <a class="home-module" href="/population">
+                <span class="home-module-icon"><MudIcon Icon="@Icons.Material.Filled.BarChart" /></span>
+                <span class="home-module-copy"><strong>Населення</strong><small>Поточні й річні дані</small></span>
+            </a>
+            <a class="home-module" href="/villages">
+                <span class="home-module-icon"><MudIcon Icon="@Icons.Material.Filled.LocationCity" /></span>
+                <span class="home-module-copy"><strong>Населені пункти</strong><small>Громади та села</small></span>
+            </a>
+            <a class="home-module" href="/streets">
+                <span class="home-module-icon"><MudIcon Icon="@Icons.Material.Filled.Route" /></span>
+                <span class="home-module-copy"><strong>Вулиці</strong><small>Назви й прив’язки</small></span>
+            </a>
+            <a class="home-module" href="/animals">
+                <span class="home-module-icon"><MudIcon Icon="@Icons.Material.Filled.Pets" /></span>
+                <span class="home-module-copy"><strong>Тварини</strong><small>Облік і статистика</small></span>
+            </a>
+            <a class="home-module" href="/plots">
+                <span class="home-module-icon"><MudIcon Icon="@Icons.Material.Filled.Landscape" /></span>
+                <span class="home-module-copy"><strong>Земельні ділянки</strong><small>Пошук і реєстр</small></span>
+            </a>
+            <a class="home-module" href="/enterprises">
+                <span class="home-module-icon"><MudIcon Icon="@Icons.Material.Filled.Business" /></span>
+                <span class="home-module-copy"><strong>Підприємства</strong><small>Об’єкти громади</small></span>
+            </a>
+        </div>
+    </section>
+
+    <MudText Typo="Typo.caption" Class="home-note">
+        Кількісні показники громади буде підключено до статистичних даних системи.
+    </MudText>
+</main>

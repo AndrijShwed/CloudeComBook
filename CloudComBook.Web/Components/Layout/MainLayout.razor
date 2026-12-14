@@ -10,12 +10,12 @@
 @inject ApiService Api
 @inject IHttpContextAccessor HttpContextAccessor
 
-<MudThemeProvider Theme="@AppTheme.Default" />
+<MudThemeProvider Theme="@AppTheme.Default" IsDarkMode="@_isDarkMode" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
-<MudLayout>
+<MudLayout Class="@(_isDarkMode ? "ccb-theme-dark" : "ccb-theme-light")">
 
     <MudAppBar Dense="false" Elevation="1">
 
@@ -185,6 +185,14 @@
 
             <MudDivider Class="my-2" />
 
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Inherit"
+                       StartIcon="@(_isDarkMode ? Icons.Material.Filled.LightMode : Icons.Material.Filled.DarkMode)"
+                       Style="width: 100%; justify-content: flex-start;"
+                       OnClick="ToggleTheme">
+                @(_isDarkMode ? "Світла тема" : "Темна тема")
+            </MudButton>
+
         </MudNavMenu>
 
     </MudDrawer>
@@ -200,6 +208,7 @@
 @code
 {
     private bool _drawerOpen = true;
+    private bool _isDarkMode = true;
     private List<Community> _communities = new();
     private int? _selectedCommunityId;
 
@@ -232,6 +241,11 @@
     private void ToggleDrawer()
     {
         _drawerOpen = !_drawerOpen;
+    }
+
+    private void ToggleTheme()
+    {
+        _isDarkMode = !_isDarkMode;
     }
 
     private void Logout()
