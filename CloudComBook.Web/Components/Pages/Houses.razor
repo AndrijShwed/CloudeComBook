@@ -16,7 +16,7 @@
 
 <MudPaper Class="pa-4 mb-4">
     <MudGrid>
-        <MudItem xs="12" md="5">
+        <MudItem xs="12" md="3">
             <MudSelect T="int?" Label="Населений пункт"
                        Value="_selectedVillageId"
                        ValueChanged="OnVillageChangedAsync">
@@ -26,7 +26,7 @@
                 }
             </MudSelect>
         </MudItem>
-        <MudItem xs="12" md="5">
+        <MudItem xs="12" md="3">
             <MudSelect T="int?" Label="Вулиця"
                        Value="_selectedVillageStreetId"
                        ValueChanged="OnStreetChangedAsync"
@@ -38,7 +38,18 @@
                 }
             </MudSelect>
         </MudItem>
-        <MudItem xs="12" md="2" Class="d-flex align-center">
+        <MudItem xs="12" md="3">
+            <MudSelect T="string" Label="Номер будинку"
+                       @bind-Value="_selectedHouseNumber"
+                       Disabled="_selectedVillageId == null"
+                       Clearable="true">
+                @foreach (var number in AvailableHouseNumbers)
+                {
+                    <MudSelectItem T="string" Value="@number">@number</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" md="3" Class="d-flex align-center">
             <AuthorizeView Roles="admin" Context="addContext">
                 <Authorized>
                     <MudButton Variant="Variant.Filled"
@@ -65,10 +76,10 @@ else if (_loadingHouses)
 else
 {
     <MudPaper Class="pa-2 mb-4 d-inline-block">
-        <MudText Typo="Typo.body2" Class="mb-2"><b>Кількість записів: @_houses.Count</b></MudText>
+        <MudText Typo="Typo.body2" Class="mb-2"><b>Кількість записів: @FilteredHouses.Count</b></MudText>
     </MudPaper>
 
-    <MudTable Items="@_houses" Hover="true" Dense="true" FixedHeader="true"
+    <MudTable Items="@FilteredHouses" Hover="true" Dense="true" FixedHeader="true"
                 Height="calc(100vh - 300px)">
         <HeaderContent>
             <MudTh>№ будинку</MudTh>
@@ -121,7 +132,23 @@ else
 
     private int? _selectedVillageId;
     private int? _selectedVillageStreetId;
+    private string? _selectedHouseNumber;
     private bool _loadingHouses;
+
+    private List<string> AvailableHouseNumbers => _houses
+        .Select(h => h.NumbOfHouse)
+        .Where(number => !string.IsNullOrWhiteSpace(number))
+        .Select(number => number!)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(GetHouseNumberSortKey)
+        .ThenBy(number => number, StringComparer.OrdinalIgnoreCase)
+        .ToList();
+
+    private List<House> FilteredHouses => string.IsNullOrWhiteSpace(_selectedHouseNumber)
+        ? _houses
+        : _houses
+            .Where(h => string.Equals(h.NumbOfHouse, _selectedHouseNumber, StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
     protected override async Task OnInitializedAsync()
     {
@@ -133,6 +160,7 @@ else
     {
         _selectedVillageId = villageId;
         _selectedVillageStreetId = null;
+        _selectedHouseNumber = null;
         _houses.Clear();
 
         _availableStreets = villageId == null
@@ -148,6 +176,7 @@ else
     private async Task OnStreetChangedAsync(int? villageStreetId)
     {
         _selectedVillageStreetId = villageStreetId;
+        _selectedHouseNumber = null;
 
         if (villageStreetId == null)
         {
