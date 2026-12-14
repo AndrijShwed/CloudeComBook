@@ -317,17 +317,21 @@
                     </AuthorizeView>
                 </MudTd>
                 <MudTd>
-                    <MudMenu Icon="@Icons.Material.Filled.Description"
-                             Color="Color.Secondary"
-                             Size="Size.Small"
-                             Dense="true">
-                        @foreach (var type in DocumentTypeConfig.DisplayNames)
-                        {
-                            <MudMenuItem OnClick="@(() => GenerateDocumentAsync(context, type.Key))">
-                                @type.Value
-                            </MudMenuItem>
-                        }
-                    </MudMenu>
+                    <AuthorizeView Roles="user,admin" Context="documentContext">
+                        <Authorized>
+                            <MudMenu Icon="@Icons.Material.Filled.Description"
+                                     Color="Color.Secondary"
+                                     Size="Size.Small"
+                                     Dense="true">
+                                @foreach (var type in DocumentTypeConfig.DisplayNames)
+                                {
+                                    <MudMenuItem OnClick="@(() => GenerateDocumentAsync(context, type.Key))">
+                                        @type.Value
+                                    </MudMenuItem>
+                                }
+                            </MudMenu>
+                        </Authorized>
+                    </AuthorizeView>
                 </MudTd>
             </RowTemplate>
 

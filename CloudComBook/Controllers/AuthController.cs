@@ -39,8 +39,13 @@ public class AuthController : ControllerBase
     private bool CanAccessProfile(User target) =>
         target.Id == _current.UserId || (User.IsInRole("admin") && CanManage(target));
 
-    private bool RoleAllowed(string? role) =>
-        role == "superadmin" ? _current.IsSuperAdmin : AssignableRoles.Contains(role);
+    private bool RoleAllowed(string? role)
+    {
+        // Супер-адмін може призначати звичайні ролі, зокрема admin.
+        // Саму роль superadmin може призначити лише чинний супер-адмін.
+        return AssignableRoles.Contains(role)
+               || (role == "superadmin" && _current.IsSuperAdmin);
+    }
 
     // у журнал без PasswordHash
     private static object Safe(User u) =>
@@ -134,6 +139,7 @@ public class AuthController : ControllerBase
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
             FullName = request.FullName ?? "",
             Role = role,
+            IsActive = true,
             Position = request.Position ?? "",
             CommunityId = communityId
         };

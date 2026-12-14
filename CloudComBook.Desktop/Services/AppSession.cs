@@ -22,7 +22,7 @@ public static class AppSession
 {
     public static UserInfo? CurrentUser { get; set; }
 
-    public static bool IsAdmin => CurrentUser?.Role == "admin";
+    public static bool IsAdmin => CurrentUser?.Role is "admin" or "superadmin";
     public static bool IsUser => CurrentUser?.Role == "user" || IsAdmin;
     public static bool IsReader => CurrentUser?.Role == "reader" || IsUser;
     public static string Position => CurrentUser?.Position ?? "";
