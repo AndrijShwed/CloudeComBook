@@ -21,7 +21,9 @@
         <MudPaper Class="pa-4 mb-4">
             <MudGrid>
                 <MudItem xs="12" md="5">
-                    <MudTextField T="string" @bind-Value="_newVillageName" Label="Введіть назву населеного пункту" />
+                    <VillageCascadePicker SelectedVillageId="_selectedVillageId"
+                                          SelectedVillageIdChanged="OnVillageSelectedAsync"
+                                          Required="true" Dense="true" />
                 </MudItem>
                 <MudItem xs="12" md="5">
                     <MudTextField T="string" @bind-Value="_newStreetName" Label="Введіть назву вулиці" />
@@ -112,7 +114,7 @@ else
     private List<Village> _villages = new();
     private List<Street> _streets = new();
 
-    private string _newVillageName = "";
+    private int? _selectedVillageId;
     private string _newStreetName = "";
 
     protected override async Task OnInitializedAsync()
@@ -131,33 +133,14 @@ else
 
     private async Task AddPairAsync()
     {
-        if (string.IsNullOrWhiteSpace(_newVillageName) || string.IsNullOrWhiteSpace(_newStreetName))
+        if (_selectedVillageId is not int selectedVillageId || string.IsNullOrWhiteSpace(_newStreetName))
         {
-            Snackbar.Add("Введіть назву населеного пункту і вулиці", Severity.Warning);
+            Snackbar.Add("Оберіть громаду, округ і населений пункт та введіть назву вулиці", Severity.Warning);
             return;
         }
 
-        var villageName = _newVillageName.Trim();
         var streetName = _newStreetName.Trim();
-
-        var village = _villages.FirstOrDefault(v =>
-            string.Equals(v.Name, villageName, StringComparison.OrdinalIgnoreCase));
-
-        int villageId;
-        if (village != null)
-        {
-            villageId = village.Id;
-        }
-        else
-        {
-            var createdVillage = await Api.CreateVillageAndReturnAsync(new Village { Name = villageName });
-            if (createdVillage == null)
-            {
-                Snackbar.Add("Не вдалося створити населений пункт", Severity.Error);
-                return;
-            }
-            villageId = createdVillage.Id;
-        }
+        var villageId = selectedVillageId;
 
         var street = _streets.FirstOrDefault(s =>
             string.Equals(s.Name, streetName, StringComparison.OrdinalIgnoreCase));
@@ -188,7 +171,7 @@ else
         if (success)
         {
             Snackbar.Add("Додано", Severity.Success);
-            _newVillageName = "";
+            _selectedVillageId = null;
             _newStreetName = "";
             await LoadAsync();
         }
@@ -196,6 +179,12 @@ else
         {
             Snackbar.Add("Не вдалося додати (можливо, така пара вже існує)", Severity.Error);
         }
+    }
+
+    private Task OnVillageSelectedAsync(int? villageId)
+    {
+        _selectedVillageId = villageId;
+        return Task.CompletedTask;
     }
 
     private async Task ReplaceDocumentAsync(VillageStreet item, IBrowserFile file)

@@ -587,6 +587,38 @@ public class ApiService
     public async Task<List<Community>> GetCommunitiesAsync() =>
     await _http.GetFromJsonAsync<List<Community>>("api/Communities") ?? new List<Community>();
 
+    public async Task<Community?> GetCurrentCommunityAsync()
+    {
+        var response = await _http.GetAsync("api/Communities/current");
+        if (!response.IsSuccessStatusCode)
+            return null;
+
+        return await response.Content.ReadFromJsonAsync<Community>();
+    }
+
+    public async Task<List<StarostynDistrict>> GetStarostynDistrictsAsync(int? communityId = null) =>
+        await _http.GetFromJsonAsync<List<StarostynDistrict>>(
+            communityId is int id ? $"api/StarostynDistricts?communityId={id}" : "api/StarostynDistricts")
+        ?? new List<StarostynDistrict>();
+
+    public async Task<(bool Success, string? Error)> CreateStarostynDistrictAsync(StarostynDistrictRequest request)
+    {
+        var response = await _http.PostAsJsonAsync("api/StarostynDistricts", request);
+        return (response.IsSuccessStatusCode, response.IsSuccessStatusCode ? null : await ReadErrorAsync(response));
+    }
+
+    public async Task<(bool Success, string? Error)> UpdateStarostynDistrictAsync(int id, StarostynDistrictRequest request)
+    {
+        var response = await _http.PutAsJsonAsync($"api/StarostynDistricts/{id}", request);
+        return (response.IsSuccessStatusCode, response.IsSuccessStatusCode ? null : await ReadErrorAsync(response));
+    }
+
+    public async Task<(bool Success, string? Error)> DeleteStarostynDistrictAsync(int id)
+    {
+        var response = await _http.DeleteAsync($"api/StarostynDistricts/{id}");
+        return (response.IsSuccessStatusCode, response.IsSuccessStatusCode ? null : await ReadErrorAsync(response));
+    }
+
     public async Task<(bool Success, string? Error)> CreateCommunityAsync(Community community)
     {
         var response = await _http.PostAsJsonAsync("api/Communities", community);

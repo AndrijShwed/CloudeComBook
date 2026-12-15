@@ -16,4 +16,6 @@
     public string? PostIndex { get; set; }
     public bool IsActive { get; set; }
     public int? CommunityId { get; set; }
+    public int? StarostynDistrictId { get; set; }
+    public string? StarostynDistrictName { get; set; }
 }

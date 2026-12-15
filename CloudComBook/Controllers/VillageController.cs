@@ -14,12 +14,18 @@ namespace CloudComBook.API.Controllers;
 public class VillagesController : ControllerBase
 {
     private readonly IVillageRepository _repo;
+    private readonly IStarostynDistrictRepository _districts;
     private readonly ICurrentUser _current;
     private readonly IAuditService _audit;
 
-    public VillagesController(IVillageRepository repo, ICurrentUser current, IAuditService audit)
+    public VillagesController(
+        IVillageRepository repo,
+        IStarostynDistrictRepository districts,
+        ICurrentUser current,
+        IAuditService audit)
     {
         _repo = repo;
+        _districts = districts;
         _current = current;
         _audit = audit;
     }
@@ -44,6 +50,10 @@ public class VillagesController : ControllerBase
         if (_current.CommunityId is not > 0)
             return BadRequest(new { message = "Оберіть громаду." });
 
+        if (village.StarostynDistrictId is int districtId
+            && !await _districts.BelongsToCommunityAsync(districtId, _current.CommunityId.Value))
+            return BadRequest(new { message = "Обраний округ не належить поточній громаді." });
+
         village.CommunityId = _current.CommunityId;   // з токена, не з запиту
         village.Id = await _repo.CreateAsync(village);
 
@@ -61,10 +71,15 @@ public class VillagesController : ControllerBase
         if (string.IsNullOrWhiteSpace(village.Name))
             return BadRequest(new { message = "Вкажіть назву населеного пункту." });
 
+        if (village.StarostynDistrictId is int districtId
+            && !await _districts.BelongsToCommunityAsync(districtId, _current.CommunityId!.Value))
+            return BadRequest(new { message = "Обраний округ не належить поточній громаді." });
+
         village.Id = id;
         if (!await _repo.UpdateAsync(village)) return NotFound();
 
-        await _audit.LogAsync("villages", id, "UPDATE", old, new { village.Id, village.Name });
+        await _audit.LogAsync("villages", id, "UPDATE", old,
+            new { village.Id, village.Name, village.StarostynDistrictId });
         return NoContent();
     }
 

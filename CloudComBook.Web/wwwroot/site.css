@@ -17,3 +17,124 @@ body {
     border-radius: 12px;
 }
 
+/* Keep plain Bootstrap content readable inside the dark MudBlazor layout. */
+.ccb-theme-dark .mud-main-content {
+    color: #e7edf4;
+    background-color: #101923;
+}
+
+.ccb-theme-dark h1,
+.ccb-theme-dark h2,
+.ccb-theme-dark h3,
+.ccb-theme-dark h4,
+.ccb-theme-dark h5,
+.ccb-theme-dark h6,
+.ccb-theme-dark label,
+.ccb-theme-dark .form-label {
+    color: #e7edf4;
+}
+
+.ccb-theme-dark .form-control,
+.ccb-theme-dark .form-select {
+    color: #e7edf4;
+    background-color: #202f40;
+    border-color: #62758c;
+}
+
+.ccb-theme-dark .form-control:focus,
+.ccb-theme-dark .form-select:focus {
+    color: #e7edf4;
+    background-color: #202f40;
+    border-color: #8aa9d1;
+}
+
+.ccb-theme-dark .form-control::placeholder {
+    color: #aab6c4;
+}
+
+.ccb-theme-dark .btn-outline-secondary {
+    color: #e7edf4;
+    border-color: #62758c;
+}
+
+/* The login route can be rendered without the shared dark layout in some hosts. */
+.login-page {
+    min-height: calc(100vh - 2rem);
+    align-content: start;
+    padding: 2rem 1rem;
+    color: #1d2a3a;
+    background-color: #f5f5f5;
+    border-radius: 12px;
+}
+
+.login-page h1,
+.login-page h2,
+.login-page h3,
+.login-page label {
+    color: #1d2a3a !important;
+}
+
+.login-page .form-control {
+    color: #1d2a3a !important;
+    background-color: #ffffff !important;
+    border-color: #c7d0dc;
+}
+
+.login-page .form-control:focus {
+    color: #1d2a3a !important;
+    background-color: #ffffff !important;
+    border-color: #5b9bd5;
+}
+
+.login-page input:-webkit-autofill,
+.login-page input:-webkit-autofill:hover,
+.login-page input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #1d2a3a;
+    caret-color: #1d2a3a;
+    -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+    box-shadow: 0 0 0 1000px #ffffff inset;
+}
+
+.login-page .btn-outline-secondary {
+    color: #495057;
+    border-color: #adb5bd;
+}
+
+.ccb-theme-dark .login-page {
+    color: #e7edf4;
+    background-color: #101923;
+}
+
+.ccb-theme-dark .login-page h1,
+.ccb-theme-dark .login-page h2,
+.ccb-theme-dark .login-page h3,
+.ccb-theme-dark .login-page label {
+    color: #e7edf4 !important;
+}
+
+.ccb-theme-dark .login-page .form-control {
+    color: #e7edf4 !important;
+    background-color: #202f40 !important;
+    border-color: #62758c;
+}
+
+.ccb-theme-dark .login-page .form-control:focus {
+    color: #e7edf4 !important;
+    background-color: #202f40 !important;
+    border-color: #8aa9d1;
+}
+
+.ccb-theme-dark .login-page input:-webkit-autofill,
+.ccb-theme-dark .login-page input:-webkit-autofill:hover,
+.ccb-theme-dark .login-page input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #e7edf4;
+    caret-color: #e7edf4;
+    -webkit-box-shadow: 0 0 0 1000px #202f40 inset;
+    box-shadow: 0 0 0 1000px #202f40 inset;
+}
+
+.ccb-theme-dark .login-page .btn-outline-secondary {
+    color: #e7edf4;
+    border-color: #62758c;
+}
+

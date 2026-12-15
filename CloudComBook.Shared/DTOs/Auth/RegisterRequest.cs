@@ -6,4 +6,5 @@ public record RegisterRequest(
     string? FullName,
     string? Role,
     string? Position,
-    int? CommunityId = null);
+    int? CommunityId = null,
+    int? StarostynDistrictId = null);

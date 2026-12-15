@@ -70,15 +70,9 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6" md="2">
-                    <MudSelect T="string" Label="Населений пункт"
-                               @bind-Value="_filter.Village"
-                               Variant="Variant.Outlined" Clearable="true"
-                               Margin="Margin.Dense" Dense="true">
-                        @foreach (var v in _villages)
-                        {
-                            <MudSelectItem T="string" Value="@v.Name">@v.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <VillageCascadePicker SelectedVillageId="SelectedVillageId"
+                                          SelectedVillageIdChanged="OnVillageFilterChanged"
+                                          Clearable="true" Dense="true" />
                 </MudItem>
 
             </MudGrid>
@@ -184,11 +178,15 @@
     private List<Anymal> _anymals = new();
     private List<Village> _villages = new();
     private bool _loading;
+    private int? SelectedVillageId => _villages.FirstOrDefault(v => v.Name == _filter.Village)?.Id;
 
     protected override async Task OnInitializedAsync()
     {
         _villages = await Api.GetVillagesAsync();
     }
+
+    private void OnVillageFilterChanged(int? villageId) =>
+        _filter.Village = _villages.FirstOrDefault(v => v.Id == villageId)?.Name;
 
     private async Task LoadAnymalsAsync()
     {

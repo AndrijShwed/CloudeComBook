@@ -16,4 +16,5 @@ public record UpdateUserRequest(
     string? Phone,
     string? PostIndex,
     bool IsActive,
-    int? CommunityId);
+    int? CommunityId,
+    int? StarostynDistrictId = null);

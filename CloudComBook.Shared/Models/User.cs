@@ -20,4 +20,6 @@ public class User
     public string PostIndex { get; set; } = string.Empty;
     public string Organization { get; set; } = string.Empty;
     public int? CommunityId { get; set; }
+    public int? StarostynDistrictId { get; set; }
+    public string? StarostynDistrictName { get; set; }
 }

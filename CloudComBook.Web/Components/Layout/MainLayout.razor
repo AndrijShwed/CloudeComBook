@@ -58,6 +58,18 @@
             </Authorized>
         </AuthorizeView>
 
+        @if (!string.IsNullOrWhiteSpace(_contextName))
+        {
+            <MudTextField T="string" Value="_contextName" Label="@_contextLabel"
+                          ReadOnly="true" Dense="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Style="min-width: 260px;
+                                 --mud-palette-text-primary: white;
+                                 --mud-palette-text-secondary: white;
+                                 --mud-palette-lines-inputs: white;
+                                 --mud-palette-action-default: white;
+                                 --mud-palette-primary: white;" />
+        }
+
         <AuthorizeView Context="authContext">
             <Authorized>
                 <MudMenu>
@@ -159,6 +171,10 @@
                 Населені пункти
             </MudNavLink>
 
+            <MudNavLink Href="/starostyn-districts" Icon="@Icons.Material.Filled.AccountTree">
+                Старостинські округи
+            </MudNavLink>
+
             <MudNavLink Href="/streets"
                         Icon="@Icons.Material.Filled.Route">
                 Вулиці
@@ -217,6 +233,8 @@
 
     private string DisplayName = "";
     private string RoleName = "";
+    private string _contextLabel = "";
+    private string _contextName = "";
 
     [Inject]
     private NavigationManager NavigationManager { get; set; } = default!;
@@ -232,6 +250,34 @@
                 _communities = await Api.GetCommunitiesAsync();
                 if (int.TryParse(HttpContextAccessor.HttpContext?.Request.Cookies["community_id"], out var cid))
                     _selectedCommunityId = cid;
+            }
+            else if (user.IsInRole("admin"))
+            {
+                _contextLabel = "Громада";
+                try
+                {
+                    _contextName = (await Api.GetCurrentCommunityAsync())?.Name ?? "Громаду не визначено";
+                }
+                catch
+                {
+                    _contextName = "Громаду не завантажено";
+                }
+            }
+            else if (user.IsInRole("user") || user.IsInRole("reader"))
+            {
+                _contextLabel = "Старостинський округ";
+                try
+                {
+                    var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                    var profile = int.TryParse(userId, out var id)
+                        ? await Api.GetProfileAsync(id)
+                        : null;
+                    _contextName = profile?.StarostynDistrictName ?? "Округ не призначено";
+                }
+                catch
+                {
+                    _contextName = "Округ не завантажено";
+                }
             }
             DisplayName = user.FindFirst("ShortName")?.Value ?? user.Identity?.Name ?? "";
             RoleName = user.FindFirst(ClaimTypes.Role)?.Value ?? "";

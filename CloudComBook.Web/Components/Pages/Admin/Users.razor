@@ -36,6 +36,7 @@ else
             <MudTh Style="background-color: lightgreen;">Логін</MudTh>
             <MudTh Style="background-color: lightgreen;">ПІБ</MudTh>
             <MudTh Style="background-color: lightgreen;">Роль</MudTh>
+            <MudTh Style="background-color: lightgreen;">Старостинський округ</MudTh>
             <MudTh Style="background-color: lightgreen;">Посада</MudTh>
             <MudTh Style="background-color: lightgreen;">Активний</MudTh>
             @if (_isSuperAdmin)
@@ -48,6 +49,9 @@ else
             <MudTd DataLabel="Логін">@context.Login</MudTd>
             <MudTd DataLabel="ПІБ">@context.FullName</MudTd>
             <MudTd DataLabel="Роль">@context.Role</MudTd>
+            <MudTd DataLabel="Старостинський округ">
+                @(context.StarostynDistrictName ?? (context.Role is "user" or "reader" ? "Не призначено" : "—"))
+            </MudTd>
             <MudTd DataLabel="Посада">@context.Position</MudTd>
             <MudTd DataLabel="Активний">
                 <MudSwitch T="bool" Value="@context.IsActive"

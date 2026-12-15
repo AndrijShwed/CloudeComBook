@@ -107,6 +107,7 @@ builder.Services.AddAuthorization();
 builder.Services.AddSingleton<DbConnectionFactory>();
 
 builder.Services.AddScoped<IVillageRepository, VillageRepository>();
+builder.Services.AddScoped<IStarostynDistrictRepository, StarostynDistrictRepository>();
 builder.Services.AddScoped<IStreetRepository, StreetRepository>();
 builder.Services.AddScoped<IVillageStreetRepository, VillageStreetRepository>();
 builder.Services.AddScoped<IPersonRepository, PersonRepository>();

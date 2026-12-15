@@ -1,0 +1,88 @@
+@using CloudComBook.Shared.Models
+@using CloudComBook.Web.Services
+@inject ApiService Api
+
+<MudStack Spacing="2">
+    @if (_loadError is not null)
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true">@_loadError</MudAlert>
+    }
+    <MudSelect T="int?" Label="Старостинський округ" Value="_districtSelection"
+               ValueChanged="OnDistrictChangedAsync" Dense="Dense" Variant="Variant.Outlined">
+        <MudSelectItem T="int?" Value="@((int?)null)">Оберіть округ</MudSelectItem>
+        <MudSelectItem T="int?" Value="@((int?)-1)">Без округу — центр громади</MudSelectItem>
+        @foreach (var district in _districts)
+        {
+            <MudSelectItem T="int?" Value="@((int?)district.Id)">@district.Name</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="int?" Label="@VillageLabel" Value="SelectedVillageId"
+               ValueChanged="OnVillageChangedAsync" Disabled="@(_districtSelection is null)"
+               Required="Required" RequiredError="Оберіть населений пункт"
+               Clearable="Clearable" Dense="Dense" Variant="Variant.Outlined">
+        @foreach (var village in VillagesForSelectedDistrict)
+        {
+            <MudSelectItem T="int?" Value="@((int?)village.Id)">@VillageName(village)</MudSelectItem>
+        }
+    </MudSelect>
+</MudStack>
+
+@code {
+    [Parameter] public int? SelectedVillageId { get; set; }
+    [Parameter] public EventCallback<int?> SelectedVillageIdChanged { get; set; }
+    [Parameter] public string VillageLabel { get; set; } = "Населений пункт";
+    [Parameter] public bool Required { get; set; }
+    [Parameter] public bool Clearable { get; set; }
+    [Parameter] public bool Dense { get; set; }
+
+    private List<Village> _villages = new();
+    private List<StarostynDistrict> _districts = new();
+    private int? _districtSelection;
+    private string? _loadError;
+
+    private IEnumerable<Village> VillagesForSelectedDistrict => _districtSelection switch
+    {
+        -1 => _villages.Where(v => v.StarostynDistrictId is null),
+        > 0 => _villages.Where(v => v.StarostynDistrictId == _districtSelection),
+        _ => Enumerable.Empty<Village>()
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _villages = await Api.GetVillagesAsync();
+            SyncDistrictFromVillage();
+        }
+        catch
+        {
+            _loadError = "Не вдалося завантажити округи й населені пункти. Оберіть громаду у верхній панелі та перевірте міграцію бази.";
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (_villages.Count > 0)
+            SyncDistrictFromVillage();
+    }
+
+    private void SyncDistrictFromVillage()
+    {
+        var village = _villages.FirstOrDefault(v => v.Id == SelectedVillageId);
+        if (village is not null)
+            _districtSelection = village.StarostynDistrictId ?? -1;
+    }
+
+    private async Task OnDistrictChangedAsync(int? districtId)
+    {
+        _districtSelection = districtId;
+        await SelectedVillageIdChanged.InvokeAsync(null);
+    }
+
+    private Task OnVillageChangedAsync(int? villageId) => SelectedVillageIdChanged.InvokeAsync(villageId);
+
+    private static string VillageName(Village village) => village.StarostynDistrictId is null
+        ? $"{village.Name} — центр громади"
+        : village.Name ?? "";
+}

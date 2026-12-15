@@ -19,14 +19,22 @@ public class AuthController : ControllerBase
     private readonly ICurrentUser _current;
     private readonly IAuditService _audit;
     private readonly ICommunityRepository _communities;
+    private readonly IStarostynDistrictRepository _districts;
 
-    public AuthController(IUserRepository repo, JwtService jwt, ICurrentUser current, IAuditService audit, ICommunityRepository communities)
+    public AuthController(
+        IUserRepository repo,
+        JwtService jwt,
+        ICurrentUser current,
+        IAuditService audit,
+        ICommunityRepository communities,
+        IStarostynDistrictRepository districts)
     {
         _repo = repo;
         _jwt = jwt;
         _current = current;
         _audit = audit;
         _communities = communities;
+        _districts = districts;
     }
 
     // ---------- допоміжні ----------
@@ -49,7 +57,9 @@ public class AuthController : ControllerBase
 
     // у журнал без PasswordHash
     private static object Safe(User u) =>
-        new { u.Id, u.Login, u.FullName, u.Role, u.Position, u.CommunityId, u.IsActive };
+        new { u.Id, u.Login, u.FullName, u.Role, u.Position, u.CommunityId, u.StarostynDistrictId, u.IsActive };
+
+    private static bool RequiresStarostynDistrict(string role) => role is "user" or "reader";
 
     private static UserProfileResponse ToProfile(User user) => new()
     {
@@ -69,6 +79,8 @@ public class AuthController : ControllerBase
         PostIndex = user.PostIndex,
         IsActive = user.IsActive,
         CommunityId = user.CommunityId,
+        StarostynDistrictId = user.StarostynDistrictId,
+        StarostynDistrictName = user.StarostynDistrictName,
     };
 
     // ---------- вхід ----------
@@ -129,6 +141,15 @@ public class AuthController : ControllerBase
             return BadRequest(new { message = "Оберіть громаду." });
         }
 
+        var starostynDistrictId = RequiresStarostynDistrict(role)
+            ? request.StarostynDistrictId
+            : null;
+        if (RequiresStarostynDistrict(role) && starostynDistrictId is null)
+            return BadRequest(new { message = "Оберіть старостинський округ для користувача." });
+        if (starostynDistrictId is int districtId
+            && !await _districts.BelongsToCommunityAsync(districtId, communityId!.Value))
+            return BadRequest(new { message = "Обраний округ не належить громаді користувача." });
+
         var existing = await _repo.GetByLoginAsync(request.Login);
         if (existing != null)
             return Conflict(new { message = "Користувач вже існує" });
@@ -141,7 +162,8 @@ public class AuthController : ControllerBase
             Role = role,
             IsActive = true,
             Position = request.Position ?? "",
-            CommunityId = communityId
+            CommunityId = communityId,
+            StarostynDistrictId = starostynDistrictId
         };
         user.Id = await _repo.CreateAsync(user);
 
@@ -192,6 +214,16 @@ public class AuthController : ControllerBase
         if (newRole != "superadmin" && user.CommunityId == null)
             return BadRequest(new { message = "Оберіть громаду." });
 
+        var starostynDistrictId = RequiresStarostynDistrict(newRole)
+            ? request.StarostynDistrictId
+            : null;
+        if (RequiresStarostynDistrict(newRole) && starostynDistrictId is null)
+            return BadRequest(new { message = "Оберіть старостинський округ для користувача." });
+        if (starostynDistrictId is int selectedDistrictId
+            && (user.CommunityId is not int assignedCommunityId
+                || !await _districts.BelongsToCommunityAsync(selectedDistrictId, assignedCommunityId)))
+            return BadRequest(new { message = "Обраний округ не належить громаді користувача." });
+
         user.Login = request.Login ?? "";
         if (!string.IsNullOrEmpty(request.Password))
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
@@ -208,6 +240,7 @@ public class AuthController : ControllerBase
         user.Phone = request.Phone ?? "";
         user.PostIndex = request.PostIndex ?? "";
         user.IsActive = isActive;
+        user.StarostynDistrictId = starostynDistrictId;
 
         if (!await _repo.UpdateAsync(user)) return BadRequest();
 

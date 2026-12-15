@@ -132,23 +132,9 @@
                     <MudGrid Spacing="2">
 
                         <MudItem xs="12" sm="4" md="2">
-                            <MudSelect T="int?"
-                                       Label="Населений пункт"
-                                       Value="Vm.Filter.VillageId"
-                                       ValueChanged="Vm.OnVillageChanged"
-                                       Variant="Variant.Outlined"
-                                       Clearable="true"
-                                       Margin="Margin.Dense"
-                                       Dense="true">
-
-                                @foreach (var v in Vm.Villages)
-                                {
-                                    <MudSelectItem T="int?" Value="@((int?)v.Id)">
-                                        @v.Name
-                                    </MudSelectItem>
-                                }
-
-                            </MudSelect>
+                            <VillageCascadePicker SelectedVillageId="Vm.Filter.VillageId"
+                                                  SelectedVillageIdChanged="Vm.OnVillageChanged"
+                                                  Clearable="true" Dense="true" />
                         </MudItem>
 
                         <MudItem xs="12" sm="4" md="2">

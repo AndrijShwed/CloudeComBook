@@ -1,0 +1,41 @@
+@using CloudComBook.Shared.DTOs
+@using CloudComBook.Shared.Models
+@using CloudComBook.Web.Services
+@inject ApiService Api
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField T="string" @bind-Value="_name" Label="Назва старостинського округу"
+                      Required="true" MaxLength="200" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Скасувати</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Зберегти</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public StarostynDistrict? Item { get; set; }
+
+    private string _name = "";
+
+    protected override void OnInitialized()
+    {
+        _name = Item?.Name ?? "";
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task Submit()
+    {
+        if (string.IsNullOrWhiteSpace(_name)) return;
+
+        var request = new StarostynDistrictRequest { Name = _name.Trim() };
+        var result = Item is null
+            ? await Api.CreateStarostynDistrictAsync(request)
+            : await Api.UpdateStarostynDistrictAsync(Item.Id, request);
+
+        MudDialog.Close(DialogResult.Ok(result));
+    }
+}

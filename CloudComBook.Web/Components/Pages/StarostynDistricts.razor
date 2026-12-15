@@ -1,0 +1,174 @@
+@page "/starostyn-districts"
+@attribute [Microsoft.AspNetCore.Authorization.Authorize]
+@using CloudComBook.Shared.Models
+@using CloudComBook.Web.Services
+@using Microsoft.AspNetCore.Authorization
+@inject ApiService Api
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject IHttpContextAccessor HttpContextAccessor
+
+<PageTitle>Старостинські округи</PageTitle>
+
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4">Старостинські округи</MudText>
+    <AuthorizeView Roles="admin,superadmin">
+        <Authorized>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add" OnClick="CreateAsync"
+                       Disabled="@(_isSuperAdmin && !_hasSelectedCommunity)">
+                Додати округ
+            </MudButton>
+        </Authorized>
+    </AuthorizeView>
+</MudStack>
+
+<MudText Typo="Typo.body2" Class="mb-3">
+    Показані округи поточної громади. Суперадміністратору потрібно вибрати громаду у верхній панелі. Населений пункт без округу позначається як центр громади.
+</MudText>
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" />
+}
+else if (_loadError is not null)
+{
+    <MudAlert Severity="Severity.Warning">@_loadError</MudAlert>
+}
+else if (_districts.Count == 0)
+{
+    <MudAlert Severity="Severity.Info">У цій громаді ще немає старостинських округів.</MudAlert>
+}
+else
+{
+    <MudTable Items="_districts" Hover="true" Dense="true">
+        <HeaderContent>
+            <MudTh>Назва округу</MudTh>
+            <MudTh>Дії</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="Назва округу">@context.Name</MudTd>
+            <MudTd DataLabel="Дії">
+                <MudStack Row="true" Spacing="1">
+                    <AuthorizeView Roles="user,admin,superadmin" Context="editContext">
+                        <Authorized>
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary"
+                                           Size="Size.Small" OnClick="@(() => EditAsync(context))" />
+                        </Authorized>
+                    </AuthorizeView>
+                    <AuthorizeView Roles="admin,superadmin" Context="deleteContext">
+                        <Authorized>
+                            <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error"
+                                           Size="Size.Small" OnClick="@(() => DeleteAsync(context))" />
+                        </Authorized>
+                    </AuthorizeView>
+                </MudStack>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@code {
+    private List<StarostynDistrict> _districts = new();
+    private bool _loading = true;
+    private string? _loadError;
+    private bool _isSuperAdmin;
+    private bool _hasSelectedCommunity = true;
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthStateTask { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthStateTask is not null)
+        {
+            var auth = await AuthStateTask;
+            _isSuperAdmin = auth.User.IsInRole("superadmin");
+        }
+
+        if (_isSuperAdmin)
+        {
+            _hasSelectedCommunity = int.TryParse(
+                HttpContextAccessor.HttpContext?.Request.Cookies["community_id"], out var communityId)
+                && communityId > 0;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _loadError = null;
+        }
+        catch
+        {
+            _districts = new();
+            _loadError = _isSuperAdmin && !_hasSelectedCommunity
+                ? "Суперадміністратору потрібно спочатку вибрати конкретну громаду у верхній панелі."
+                : "Не вдалося завантажити округи. Перевірте, що міграцію бази виконано.";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        if (_isSuperAdmin && !_hasSelectedCommunity)
+        {
+            Snackbar.Add("Спочатку виберіть громаду у верхній панелі.", Severity.Warning);
+            return;
+        }
+
+        var dialog = await DialogService.ShowAsync<StarostynDistrictDialog>("Новий старостинський округ");
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: ValueTuple<bool, string?> response })
+            await HandleSaveAsync(response);
+    }
+
+    private async Task EditAsync(StarostynDistrict item)
+    {
+        var parameters = new DialogParameters<StarostynDistrictDialog> { { x => x.Item, item } };
+        var dialog = await DialogService.ShowAsync<StarostynDistrictDialog>("Редагувати округ", parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: ValueTuple<bool, string?> response })
+            await HandleSaveAsync(response);
+    }
+
+    private async Task HandleSaveAsync((bool Success, string? Error) response)
+    {
+        if (response.Success)
+        {
+            Snackbar.Add("Зміни збережено", Severity.Success);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add(response.Error ?? "Не вдалося зберегти округ", Severity.Error);
+        }
+    }
+
+    private async Task DeleteAsync(StarostynDistrict item)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Підтвердження видалення",
+            $"Видалити старостинський округ «{item.Name}»?",
+            yesText: "Видалити", cancelText: "Скасувати");
+        if (confirmed != true) return;
+
+        var (success, error) = await Api.DeleteStarostynDistrictAsync(item.Id);
+        if (success)
+        {
+            Snackbar.Add("Округ видалено", Severity.Success);
+            await LoadAsync();
+        }
+        else
+        {
+            Snackbar.Add(error ?? "Не вдалося видалити округ", Severity.Error);
+        }
+    }
+}

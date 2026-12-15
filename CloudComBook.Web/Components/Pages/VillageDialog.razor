@@ -4,11 +4,29 @@
 
 <MudDialog>
     <DialogContent>
+        @if (_loadError is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mb-3">@_loadError</MudAlert>
+        }
         <MudTextField T="string" @bind-Value="_name" Label="Назва населеного пункту" Required="true" />
+        <MudSelect T="int?" Label="Старостинський округ" @bind-Value="_districtId" Class="mt-4">
+            <MudSelectItem T="int?" Value="@((int?)null)">Без старостинського округу — центр громади</MudSelectItem>
+            @foreach (var district in _districts)
+            {
+                <MudSelectItem T="int?" Value="@((int?)district.Id)">@district.Name</MudSelectItem>
+            }
+        </MudSelect>
+        @if (_districtId is null)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">
+                Населений пункт буде позначено як центр громади без старостинського округу.
+            </MudText>
+        }
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="Cancel">Скасувати</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit">Зберегти</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Submit"
+                   Disabled="_loadError is not null">Зберегти</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -20,11 +38,26 @@
     public Village? Village { get; set; }
 
     private string _name = "";
+    private int? _districtId;
+    private List<StarostynDistrict> _districts = new();
+    private string? _loadError;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         if (Village != null)
+        {
             _name = Village.Name ?? "";
+            _districtId = Village.StarostynDistrictId;
+        }
+
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+        }
+        catch
+        {
+            _loadError = "Не вдалося завантажити округи. Оберіть громаду у верхній панелі та переконайтеся, що міграцію бази виконано.";
+        }
     }
 
     private void Cancel() => MudDialog.Cancel();
@@ -38,11 +71,16 @@
 
         if (Village == null)
         {
-            success = await Api.CreateVillageAsync(new Village { Name = _name });
+            success = await Api.CreateVillageAsync(new Village
+            {
+                Name = _name,
+                StarostynDistrictId = _districtId
+            });
         }
         else
         {
             Village.Name = _name;
+            Village.StarostynDistrictId = _districtId;
             success = await Api.UpdateVillageAsync(Village);
         }
 

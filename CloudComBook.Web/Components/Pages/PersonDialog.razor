@@ -51,16 +51,9 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
-                    <MudSelect T="int?" Label="Населений пункт"
-                               Value="_villageId"
-                               ValueChanged="OnVillageChangedAsync"
-                               Required="true"
-                               RequiredError="Обов'язкове поле">
-                        @foreach (var v in _villages)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)v.Id)">@v.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <VillageCascadePicker SelectedVillageId="_villageId"
+                                          SelectedVillageIdChanged="OnVillageChangedAsync"
+                                          Required="true" />
                 </MudItem>
 
                 <MudItem xs="12" sm="4">

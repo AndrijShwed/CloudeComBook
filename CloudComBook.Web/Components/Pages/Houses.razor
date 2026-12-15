@@ -16,17 +16,12 @@
 
 <MudPaper Class="pa-4 mb-4">
     <MudGrid>
-        <MudItem xs="12" md="3">
-            <MudSelect T="int?" Label="Населений пункт"
-                       Value="_selectedVillageId"
-                       ValueChanged="OnVillageChangedAsync">
-                @foreach (var v in _villages)
-                {
-                    <MudSelectItem T="int?" Value="@((int?)v.Id)">@v.Name</MudSelectItem>
-                }
-            </MudSelect>
+        <MudItem xs="12" md="4">
+            <VillageCascadePicker SelectedVillageId="_selectedVillageId"
+                                  SelectedVillageIdChanged="OnVillageChangedAsync"
+                                  Required="true" Dense="true" />
         </MudItem>
-        <MudItem xs="12" md="3">
+        <MudItem xs="12" md="2">
             <MudSelect T="int?" Label="Вулиця"
                        Value="_selectedVillageStreetId"
                        ValueChanged="OnStreetChangedAsync"
@@ -38,7 +33,7 @@
                 }
             </MudSelect>
         </MudItem>
-        <MudItem xs="12" md="3">
+        <MudItem xs="12" md="2">
             <MudSelect T="string" Label="Номер будинку"
                        @bind-Value="_selectedHouseNumber"
                        Disabled="_selectedVillageId == null"
@@ -49,7 +44,7 @@
                 }
             </MudSelect>
         </MudItem>
-        <MudItem xs="12" md="3" Class="d-flex align-center">
+        <MudItem xs="12" md="4" Class="d-flex align-center">
             <AuthorizeView Roles="admin" Context="addContext">
                 <Authorized>
                     <MudButton Variant="Variant.Filled"
@@ -125,7 +120,6 @@ else
 }
 
 @code {
-    private List<Village> _villages = new();
     private List<VillageStreet> _villageStreets = new();
     private List<VillageStreet> _availableStreets = new();
     private List<House> _houses = new();
@@ -152,7 +146,6 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        _villages = await Api.GetVillagesAsync();
         _villageStreets = await Api.GetVillageStreetsAsync();
     }
 

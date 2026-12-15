@@ -25,7 +25,7 @@
             </MudItem>
 
             <MudItem xs="12" sm="6">
-                <MudSelect T="string" Label="Роль" Value="_role" ValueChanged="OnRoleChanged"
+                <MudSelect T="string" Label="Роль" Value="_role" ValueChanged="OnRoleChangedAsync"
                            Disabled="IsSelf"
                            HelperText="@(IsSelf ? "Власну роль змінити не можна" : null)">
                     <MudSelectItem Value="@("reader")">reader</MudSelectItem>
@@ -41,7 +41,7 @@
             <MudItem xs="12" sm="6">
                 @if (IsSuperAdmin && _role != "superadmin")
                 {
-                    <MudSelect T="int?" Label="Громада" @bind-Value="_communityId"
+                    <MudSelect T="int?" Label="Громада" Value="_communityId" ValueChanged="OnCommunityChangedAsync"
                                Required="true" RequiredError="Оберіть громаду">
                         @foreach (var c in Communities)
                         {
@@ -50,6 +50,27 @@
                     </MudSelect>
                 }
             </MudItem>
+
+            @if (_role is "user" or "reader")
+            {
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="int?" Label="Старостинський округ" Value="_starostynDistrictId"
+                               ValueChanged="OnDistrictChanged" Required="true"
+                               RequiredError="Оберіть старостинський округ"
+                               Disabled="@(_districts.Count == 0)">
+                        @foreach (var district in _districts)
+                        {
+                            <MudSelectItem T="int?" Value="@((int?)district.Id)">@district.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    @if (_districts.Count == 0)
+                    {
+                        <MudText Typo="Typo.caption" Color="Color.Warning">
+                            Для цієї громади немає доступних старостинських округів.
+                        </MudText>
+                    }
+                </MudItem>
+            }
 
             <MudItem xs="12" sm="6">
                 <MudTextField T="string" @bind-Value="_position" Label="Посада" />
@@ -108,8 +129,10 @@
     private string? _phone, _postIndex, _region, _district, _village, _street, _house;
     private int? _communityId;
     private bool _isActive;
+    private int? _starostynDistrictId;
+    private List<StarostynDistrict> _districts = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         _login = Item.Login ?? "";
         _fullName = Item.FullName;
@@ -125,14 +148,51 @@
         _street = Item.Street;
         _house = Item.House;
         _communityId = Item.CommunityId;
+        _starostynDistrictId = Item.StarostynDistrictId;
         _isActive = Item.IsActive;
+
+        if (_role is "user" or "reader")
+            await LoadDistrictsAsync();
     }
 
-    private void OnRoleChanged(string? role)
+    private async Task OnRoleChangedAsync(string? role)
     {
         _role = role;
         if (role == "superadmin")
+        {
             _communityId = null;   // супер-адмін не належить жодній громаді
+            _starostynDistrictId = null;
+            _districts.Clear();
+        }
+        else if (role is "user" or "reader")
+        {
+            await LoadDistrictsAsync();
+        }
+        else
+        {
+            _starostynDistrictId = null;
+            _districts.Clear();
+        }
+    }
+
+    private async Task OnCommunityChangedAsync(int? communityId)
+    {
+        _communityId = communityId;
+        _starostynDistrictId = null;
+        await LoadDistrictsAsync();
+    }
+
+    private void OnDistrictChanged(int? districtId) => _starostynDistrictId = districtId;
+
+    private async Task LoadDistrictsAsync()
+    {
+        if (IsSuperAdmin && _communityId is null)
+        {
+            _districts.Clear();
+            return;
+        }
+
+        _districts = await Api.GetStarostynDistrictsAsync(IsSuperAdmin ? _communityId : null);
     }
 
     private void Cancel() => MudDialog.Cancel();
@@ -148,6 +208,12 @@
         if (IsSuperAdmin && _role != "superadmin" && _communityId == null)
         {
             Snackbar.Add("Оберіть громаду", Severity.Warning);
+            return;
+        }
+
+        if ((_role is "user" or "reader") && _starostynDistrictId is null)
+        {
+            Snackbar.Add("Оберіть старостинський округ для користувача.", Severity.Warning);
             return;
         }
 
@@ -167,7 +233,8 @@
                 Phone: _phone,
                 PostIndex: _postIndex,
                 IsActive: _isActive,
-                CommunityId: _communityId);
+                CommunityId: _communityId,
+                StarostynDistrictId: _starostynDistrictId);
 
         var (success, error) = await Api.UpdateUserAsync(Item.Id, request);
 

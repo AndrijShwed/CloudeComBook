@@ -31,14 +31,30 @@
 }
 else
 {
-    <MudTable Items="@_villages" Hover="true" Dense="true" FixedHeader="true"
+    @if (_districtLoadError is not null)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">@_districtLoadError</MudAlert>
+    }
+    <MudSelect T="int" Label="Фільтр за старостинським округом" Dense="true"
+               Value="_districtFilter" ValueChanged="OnDistrictFilterChanged" Class="mb-3"
+               Style="max-width: 420px">
+        <MudSelectItem T="int" Value="0">Усі населені пункти</MudSelectItem>
+        <MudSelectItem T="int" Value="-1">Без округу — центри громади</MudSelectItem>
+        @foreach (var district in _districts)
+        {
+            <MudSelectItem T="int" Value="@district.Id">@district.Name</MudSelectItem>
+        }
+    </MudSelect>
+    <MudTable Items="@VisibleVillages" Hover="true" Dense="true" FixedHeader="true"
               Height="calc(100vh - 180px)">
         <HeaderContent>
             <MudTh>Назва</MudTh>
+            <MudTh>Старостинський округ</MudTh>
             <MudTh>Дії</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Назва">@context.Name</MudTd>
+            <MudTd DataLabel="Старостинський округ">@DistrictLabel(context)</MudTd>
             <MudTd DataLabel="Дії">
                 <MudStack Row="true" Spacing="1">
                     <AuthorizeView Roles="user,admin" Context="editContext">
@@ -66,6 +82,15 @@ else
 @code {
     private bool _loading = true;
     private List<Village> _villages = new();
+    private List<StarostynDistrict> _districts = new();
+    private string? _districtLoadError;
+    private int _districtFilter;
+    private IEnumerable<Village> VisibleVillages => _districtFilter switch
+    {
+        -1 => _villages.Where(v => v.StarostynDistrictId is null),
+        > 0 => _villages.Where(v => v.StarostynDistrictId == _districtFilter),
+        _ => _villages
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -76,8 +101,24 @@ else
     {
         _loading = true;
         _villages = await Api.GetVillagesAsync();
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _districtLoadError = null;
+        }
+        catch
+        {
+            _districts = new();
+            _districtLoadError = "Щоб переглядати округи, оберіть одну громаду у верхній панелі.";
+        }
         _loading = false;
     }
+
+    private string DistrictLabel(Village village) => village.StarostynDistrictId is int id
+        ? _districts.FirstOrDefault(x => x.Id == id)?.Name ?? "Округ не завантажено"
+        : "Без старостинського округу — центр громади";
+
+    private void OnDistrictFilterChanged(int value) => _districtFilter = value;
 
     private async Task OpenCreateForm()
     {
