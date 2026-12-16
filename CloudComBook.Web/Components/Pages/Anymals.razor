@@ -78,36 +78,21 @@
             </MudGrid>
 
             <MudGrid Spacing="2" Class="mt-1">
-
-                <MudItem xs="6" sm="3" md="1">
-                    <MudCheckBox T="bool" @bind-Value="_filter.HasCovs" Label="Корови" Dense="true" />
-                </MudItem>
-                <MudItem xs="6" sm="3" md="1">
-                    <MudCheckBox T="bool" @bind-Value="_filter.HasHorses" Label="Коні" Dense="true" />
-                </MudItem>
-                <MudItem xs="6" sm="3" md="1">
-                    <MudCheckBox T="bool" @bind-Value="_filter.HasPigs" Label="Свині" Dense="true" />
-                </MudItem>
-                <MudItem xs="6" sm="3" md="1">
-                    <MudCheckBox T="bool" @bind-Value="_filter.HasSheeps" Label="Вівці" Dense="true" />
-                </MudItem>
-                <MudItem xs="6" sm="3" md="1">
-                    <MudCheckBox T="bool" @bind-Value="_filter.HasGoats" Label="Кози" Dense="true" />
-                </MudItem>
-                <MudItem xs="6" sm="3" md="1">
-                    <MudCheckBox T="bool" @bind-Value="_filter.HasBirds" Label="Птиця" Dense="true" />
-                </MudItem>
-                <MudItem xs="6" sm="3" md="1">
-                    <MudCheckBox T="bool" @bind-Value="_filter.HasRabbits" Label="Кролі" Dense="true" />
-                </MudItem>
-                <MudItem xs="6" sm="3" md="1">
-                    <MudCheckBox T="bool" @bind-Value="_filter.HasBeeses" Label="Бджолосім'ї" Dense="true" />
-                </MudItem>
-
+                @foreach (var t in _types)
+                {
+                    <MudItem xs="6" sm="3" md="1">
+                        <MudCheckBox T="bool"
+                                     Value="@(_animalType == t.Key)"
+                                     ValueChanged="@((bool v) => SetType(t.Key, v))"
+                                     Label="@t.Label"
+                                     Dense="true" />
+                    </MudItem>
+                }
             </MudGrid>
 
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="mt-2" Spacing="2">
                 <MudText Typo="Typo.body2"><b>Кількість записів: @_anymals.Count</b></MudText>
+                <MudText Typo="Typo.body2"><b>@CountLabel</b></MudText>
                 <MudSpacer />
                 <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" OnClick="ClearFilter">
                     Очистити фільтри
@@ -176,6 +161,52 @@
 @code {
     private AnymalFilter _filter = new();
     private List<Anymal> _anymals = new();
+    private static readonly (string Key, string Label)[] _types =
+    {
+        ("covs", "Корови"),
+        ("horses", "Коні"),
+        ("pigs", "Свині"),
+        ("sheeps", "Вівці"),
+        ("goats", "Кози"),
+        ("birds", "Птиця"),
+        ("rabbits", "Кролі"),
+        ("beeses", "Бджолосім'ї")
+    };
+
+    private string? _animalType;      // вибраний у фільтрі
+    private string? _searchedType;    // з яким видом виконано останній пошук
+
+    private void SetType(string key, bool isChecked)
+    {
+        // клік по вибраному знімає вибір, клік по іншому замінює його
+        _animalType = isChecked ? key : (_animalType == key ? null : _animalType);
+
+        _filter.HasCovs = _animalType == "covs";
+        _filter.HasHorses = _animalType == "horses";
+        _filter.HasPigs = _animalType == "pigs";
+        _filter.HasSheeps = _animalType == "sheeps";
+        _filter.HasGoats = _animalType == "goats";
+        _filter.HasBirds = _animalType == "birds";
+        _filter.HasRabbits = _animalType == "rabbits";
+        _filter.HasBeeses = _animalType == "beeses";
+    }
+
+    private int TotalAmount => _searchedType switch
+    {
+        "covs" => _anymals.Sum(a => a.Covs ?? 0),
+        "horses" => _anymals.Sum(a => a.Horses ?? 0),
+        "pigs" => _anymals.Sum(a => a.Pigs ?? 0),
+        "sheeps" => _anymals.Sum(a => a.Sheeps ?? 0),
+        "goats" => _anymals.Sum(a => a.Goats ?? 0),
+        "birds" => _anymals.Sum(a => a.Birds ?? 0),
+        "rabbits" => _anymals.Sum(a => a.Rabbits ?? 0),
+        "beeses" => _anymals.Sum(a => a.Beeses ?? 0),
+        _ => 0
+    };
+
+    private string CountLabel => _searchedType == null
+        ? $"Кількість записів: {_anymals.Count}"
+        : $"Кількість ({_types.First(t => t.Key == _searchedType).Label.ToLower()}): {TotalAmount}";
     private List<Village> _villages = new();
     private bool _loading;
     private int? SelectedVillageId => _villages.FirstOrDefault(v => v.Name == _filter.Village)?.Id;
@@ -192,12 +223,14 @@
     {
         _loading = true;
         _anymals = await Api.GetAnymalsAsync(_filter);
+        _searchedType = _animalType;
         _loading = false;
     }
 
     private void ClearFilter()
     {
         _filter = new AnymalFilter();
+        _animalType = null;
     }
 
     private async Task OpenAnymalDialog(Anymal? item)
