@@ -39,7 +39,6 @@ else
                Value="_districtFilter" ValueChanged="OnDistrictFilterChanged" Class="mb-3"
                Style="max-width: 420px">
         <MudSelectItem T="int" Value="0">Усі населені пункти</MudSelectItem>
-        <MudSelectItem T="int" Value="-1">Без округу — центри громади</MudSelectItem>
         @foreach (var district in _districts)
         {
             <MudSelectItem T="int" Value="@district.Id">@district.Name</MudSelectItem>
@@ -116,7 +115,7 @@ else
 
     private string DistrictLabel(Village village) => village.StarostynDistrictId is int id
         ? _districts.FirstOrDefault(x => x.Id == id)?.Name ?? "Округ не завантажено"
-        : "Без старостинського округу — центр громади";
+        : "Центр громади";
 
     private void OnDistrictFilterChanged(int value) => _districtFilter = value;
 

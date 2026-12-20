@@ -79,7 +79,7 @@ builder.Services.AddAuthentication(options =>
             {
                 var users = context.HttpContext.RequestServices.GetRequiredService<IUserRepository>();
                 var user = await users.GetByIdAsync(userId);
-                var tokenCommunity = principal?.FindFirst("community_id")?.Value;
+                var tokenCommunity = principal?.FindFirst("community_id")?.Value ?? string.Empty;
                 var currentCommunity = user?.CommunityId?.ToString() ?? string.Empty;
 
                 if (user is null || !user.IsActive

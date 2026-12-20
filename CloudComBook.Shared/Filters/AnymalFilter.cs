@@ -6,7 +6,6 @@ public class AnymalFilter
     public string? Name { get; set; }
     public string? Surname { get; set; }
     public string? Village { get; set; }
-
     public bool HasCovs { get; set; }
     public bool HasHorses { get; set; }
     public bool HasPigs { get; set; }

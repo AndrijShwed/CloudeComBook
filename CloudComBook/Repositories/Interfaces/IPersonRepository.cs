@@ -16,6 +16,7 @@ public interface IPersonRepository
     string? houseNumb = null,
     int? ageFrom = null,
     int? ageTo = null,
+    int? starostynDistrictId = null,
     int? statusYear = null,
     string? description = null
     );

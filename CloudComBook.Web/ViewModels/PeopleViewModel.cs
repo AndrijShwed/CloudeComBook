@@ -126,10 +126,22 @@ public class PeopleViewModel : BaseViewModel
         Filter.AgeFrom = null;
         Filter.AgeTo = null;
         Filter.StatusYear = null;
+        Filter.StarostynDistrictId = null;
 
         Houses = new List<House>();
         RegisteredYes = true;
         RegisteredNo = false;
         UpdateRegistrFilter();
+    }
+
+    public void OnDistrictChanged(int? districtId)
+    {
+        Filter.StarostynDistrictId = districtId;
+
+        Filter.VillageId = null;
+        Filter.StreetId = null;
+        Filter.HouseNumb = null;
+
+        Houses = new List<House>();
     }
 }

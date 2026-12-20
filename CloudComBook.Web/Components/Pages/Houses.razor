@@ -2,12 +2,14 @@
 
 @using CloudComBook.Shared.Models
 @using CloudComBook.Web.Services
+@using CloudComBook.Web.ViewModels
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Authorization
 @using MudBlazor
 @inject IDialogService DialogService
 @inject ApiService Api
 @inject ISnackbar Snackbar
+@inject HouseViewModel Hm
 @attribute [Authorize]
 
 <PageTitle>Будинки</PageTitle>
@@ -17,9 +19,12 @@
 <MudPaper Class="pa-4 mb-4">
     <MudGrid>
         <MudItem xs="12" md="4">
-            <VillageCascadePicker SelectedVillageId="_selectedVillageId"
+            <VillageCascadePicker SelectedDistrictId="Hm.Filter.StarostynDistrictId"
+                                  SelectedDistrictIdChanged="Hm.OnDistrictChanged"
+                                  SelectedVillageId="Hm.Filter.VillageId"
                                   SelectedVillageIdChanged="OnVillageChangedAsync"
-                                  Required="true" Dense="true" />
+                                  Clearable="true"
+                                  Dense="true" />
         </MudItem>
         <MudItem xs="12" md="2">
             <MudSelect T="int?" Label="Вулиця"

@@ -13,4 +13,5 @@ public class House
     public int? TotalOfRooms { get; set; }
     public string? VillageName { get; set; }
     public string? StreetName { get; set; }
+    public int? StarostynDistrictId { get; set; }
 }

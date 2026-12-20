@@ -41,12 +41,48 @@ public class HouseRepository : IHouseRepository
         _user = user;
     }
 
-    public async Task<IEnumerable<House>> GetAllAsync()
-    {
+    public async Task<IEnumerable<House>> GetAllAsync(
+         int? villageId = null,
+         int? streetId = null,
+         string? houseNumb = null,
+         int? starostynDistrictId = null)
+    { 
+
         using var conn = _db.CreateConnection();
         return await conn.QueryAsync<House>(
-            $"{Select} WHERE {Scope} ORDER BY h.numb_of_house",
-            new { communityId = _user.CommunityId });
+            $@"{Select} WHERE
+        {Scope}
+        AND (@lastName IS NULL OR LOWER(h.lastname) LIKE CONCAT(LOWER(@lastName), '%'))
+        AND (@name IS NULL OR LOWER(h.name) LIKE CONCAT(LOWER(@name), '%'))
+        AND (@surname IS NULL OR LOWER(h.surname) LIKE CONCAT(LOWER(@surname), '%'))
+        AND (@houseNumb IS NULL OR h.numb_of_house = @houseNumb)
+        AND (@villageId IS NULL OR h.villagestreetId IN (
+            SELECT id FROM villagestreet WHERE villageId = @villageId))
+        AND (@streetId IS NULL OR p.villagestreetId IN (
+            SELECT id FROM villagestreet WHERE streetId = @streetId))
+        AND (
+            @starostynDistrictId IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM villagestreet vs_d
+                JOIN villages v_d ON v_d.id = vs_d.villageId
+                WHERE vs_d.id = p.villagestreetId
+                  AND v_d.starostyn_district_Id = @starostynDistrictId
+            )
+          ORDER BY h.numb_of_house",
+                new
+                { communityId = _user.CommunityId,
+                    villageId,
+                    streetId,
+                    houseNumb,
+                    starostynDistrictId,
+               
+                });
+            //{
+            //    using var conn = _db.CreateConnection();
+            //    return await conn.QueryAsync<House>(
+            //        $"{Select} WHERE {Scope} ORDER BY h.numb_of_house",
+            //        new { communityId = _user.CommunityId });
     }
 
     public async Task<House?> GetByIdAsync(int id)

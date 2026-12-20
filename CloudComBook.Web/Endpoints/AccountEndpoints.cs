@@ -36,7 +36,18 @@ public static class AccountEndpoints
             if (response.IsSuccessStatusCode)
                 result = await response.Content.ReadFromJsonAsync<LoginResponse>();
 
-            if (result == null || !result.Success)
+            if (result == null || !result.Success || string.IsNullOrWhiteSpace(result.Token))
+            {
+                return Results.Redirect($"/Account/Login?error=1&returnUrl={Uri.EscapeDataString(returnUrl)}");
+            }
+
+            // Беремо термін дії cookie напряму з exp у JWT (з запасом 1 хв)
+            var tokenExp = JwtHelper.GetExpiration(result.Token);
+            var cookieExp = tokenExp.HasValue
+                ? tokenExp.Value.AddMinutes(-1)
+                : DateTimeOffset.UtcNow.AddHours(8);
+
+            if (cookieExp <= DateTimeOffset.UtcNow)
             {
                 return Results.Redirect($"/Account/Login?error=1&returnUrl={Uri.EscapeDataString(returnUrl)}");
             }
@@ -47,7 +58,7 @@ public static class AccountEndpoints
                 new(ClaimTypes.Name, result.FullName ?? ""),
                 new("Login", result.Login ?? ""),
                 new("ShortName", result.ShortName ?? ""),
-                new("AccessToken", result.Token ?? ""),
+                new("AccessToken", result.Token),
                 new("CommunityId", result.CommunityId?.ToString() ?? "")
             };
 
@@ -71,7 +82,8 @@ public static class AccountEndpoints
                 new AuthenticationProperties
                 {
                     IsPersistent = true,
-                    ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
+                    AllowRefresh = false,
+                    ExpiresUtc = cookieExp
                 });
 
             return Results.Redirect(returnUrl);
@@ -84,7 +96,7 @@ public static class AccountEndpoints
             return Results.Redirect("/Account/Login");
         });
 
-        app.MapGet("/Account/SetCommunity", ( HttpContext context, string? id, string? returnUrl) =>
+        app.MapGet("/Account/SetCommunity", (HttpContext context, string? id, string? returnUrl) =>
         {
             // Змінювати вибір громади може лише супер-адмін
             if (context.User.IsInRole("superadmin"))
@@ -112,7 +124,6 @@ public static class AccountEndpoints
             return Results.Redirect(
                 IsLocalUrl(returnUrl) ? returnUrl! : "/");
         }).RequireAuthorization();
-
     }
 
     private static bool IsLocalUrl(string? url) =>

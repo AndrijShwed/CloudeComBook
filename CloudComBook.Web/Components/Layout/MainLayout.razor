@@ -1,6 +1,7 @@
 ﻿@using System.Security.Claims
 @using Microsoft.AspNetCore.Components.Authorization
 @using MudBlazor
+@using System.Net
 @inherits LayoutComponentBase
 
 @using CloudComBook.Web.Theme
@@ -241,46 +242,77 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (AuthStateTask is not null)
+        if (AuthStateTask is null)
+            return;
+
+        var authState = await AuthStateTask;
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated != true)
+            return;
+
+        DisplayName = user.FindFirst("ShortName")?.Value ?? user.Identity?.Name ?? "";
+        RoleName = user.FindFirst(ClaimTypes.Role)?.Value ?? "";
+
+        var unauthorized = false;
+
+        if (user.IsInRole("superadmin"))
         {
-            var authState = await AuthStateTask;
-            var user = authState.User;
-            if (user.IsInRole("superadmin"))
+            try
             {
                 _communities = await Api.GetCommunitiesAsync();
                 if (int.TryParse(HttpContextAccessor.HttpContext?.Request.Cookies["community_id"], out var cid))
                     _selectedCommunityId = cid;
             }
-            else if (user.IsInRole("admin"))
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
             {
-                _contextLabel = "Громада";
-                try
-                {
-                    _contextName = (await Api.GetCurrentCommunityAsync())?.Name ?? "Громаду не визначено";
-                }
-                catch
-                {
-                    _contextName = "Громаду не завантажено";
-                }
+                unauthorized = true;
             }
-            else if (user.IsInRole("user") || user.IsInRole("reader"))
+            catch
             {
-                _contextLabel = "Старостинський округ";
-                try
-                {
-                    var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                    var profile = int.TryParse(userId, out var id)
-                        ? await Api.GetProfileAsync(id)
-                        : null;
-                    _contextName = profile?.StarostynDistrictName ?? "Округ не призначено";
-                }
-                catch
-                {
-                    _contextName = "Округ не завантажено";
-                }
+                _communities = new();
             }
-            DisplayName = user.FindFirst("ShortName")?.Value ?? user.Identity?.Name ?? "";
-            RoleName = user.FindFirst(ClaimTypes.Role)?.Value ?? "";
+        }
+        else if (user.IsInRole("admin"))
+        {
+            _contextLabel = "Громада";
+            try
+            {
+                _contextName = (await Api.GetCurrentCommunityAsync())?.Name ?? "Громаду не визначено";
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                unauthorized = true;
+            }
+            catch
+            {
+                _contextName = "Громаду не завантажено";
+            }
+        }
+        else if (user.IsInRole("user") || user.IsInRole("reader"))
+        {
+            _contextLabel = "Старостинський округ";
+            try
+            {
+                var userId = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var profile = int.TryParse(userId, out var id)
+                    ? await Api.GetProfileAsync(id)
+                    : null;
+                _contextName = profile?.StarostynDistrictName ?? "Округ не призначено";
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                unauthorized = true;
+            }
+            catch
+            {
+                _contextName = "Округ не завантажено";
+            }
+        }
+
+        if (unauthorized)
+        {
+            NavigationManager.NavigateTo("/Account/Logout", forceLoad: true);
         }
     }
 

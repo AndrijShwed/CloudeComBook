@@ -5,7 +5,6 @@
 @using CloudComBook.Web.ViewModels
 @using CloudComBook.Web.Helpers
 @using CloudComBook.Shared.DTOs
-@using CloudComBook.Web.Models
 @using Microsoft.AspNetCore.Components.Authorization
 @using MudBlazor
 
@@ -130,9 +129,12 @@
                     <MudGrid Spacing="2">
 
                         <MudItem xs="12" sm="4" md="2">
-                            <VillageCascadePicker SelectedVillageId="Vm.Filter.VillageId"
+                            <VillageCascadePicker SelectedDistrictId="Vm.Filter.StarostynDistrictId"
+                                                  SelectedDistrictIdChanged="Vm.OnDistrictChanged"
+                                                  SelectedVillageId="Vm.Filter.VillageId"
                                                   SelectedVillageIdChanged="Vm.OnVillageChanged"
-                                                  Clearable="true" Dense="true" />
+                                                  Clearable="true"
+                                                  Dense="true" />
                         </MudItem>
 
                         <MudItem xs="12" sm="4" md="2">
@@ -373,10 +375,12 @@
             string.IsNullOrWhiteSpace(f.Sex) &&
             string.IsNullOrWhiteSpace(f.Status) &&
             string.IsNullOrWhiteSpace(f.HouseNumb) &&
+            string.IsNullOrWhiteSpace(f.Registr) &&
             f.VillageId == null &&
             f.StreetId == null &&
             f.AgeFrom == null &&
             f.AgeTo == null &&
+            f.StarostynDistrictId == null &&
             f.StatusYear == null;
 
         if (isEmpty)

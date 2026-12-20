@@ -44,6 +44,9 @@ public class ApiService
         if (filter.VillageId.HasValue)
             query.Add($"villageId={filter.VillageId}");
 
+        if (filter.StarostynDistrictId.HasValue)
+            query.Add($"starostynDistrictId={filter.StarostynDistrictId.Value}");
+
         if (filter.StreetId.HasValue)
             query.Add($"streetId={filter.StreetId}");
 
@@ -66,6 +69,33 @@ public class ApiService
 
         return await _http.GetFromJsonAsync<List<Person>>(url)
                ?? new List<Person>();
+    }
+
+    public async Task<List<House>> GetHouseAsync(HouseFilter? filter = null)
+    {
+        filter ??= new HouseFilter();
+
+        var query = new List<string>();
+
+        if (filter.VillageId.HasValue)
+            query.Add($"villageId={filter.VillageId}");
+
+        if (filter.StarostynDistrictId.HasValue)
+            query.Add($"starostynDistrictId={filter.StarostynDistrictId.Value}");
+
+        if (filter.StreetId.HasValue)
+            query.Add($"streetId={filter.StreetId}");
+
+        if (!string.IsNullOrWhiteSpace(filter.HouseNumb))
+            query.Add($"houseNumb={Uri.EscapeDataString(filter.HouseNumb)}");
+
+        var url = "api/house";
+
+        if (query.Count > 0)
+            url += "?" + string.Join("&", query);
+
+        return await _http.GetFromJsonAsync<List<House>>(url)
+               ?? new List<House>();
     }
 
     public async Task<List<Village>> GetVillagesAsync()

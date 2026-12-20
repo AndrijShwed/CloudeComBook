@@ -54,6 +54,7 @@ public class PersonRepository : IPersonRepository
         string? houseNumb = null,
         int? ageFrom = null,
         int? ageTo = null,
+        int? starostynDistrictId = null,
         int? statusYear = null,
         string? description = null)
     {
@@ -88,6 +89,16 @@ public class PersonRepository : IPersonRepository
                 YEAR(CURDATE()) - YEAR(p.date_of_birth) -
                 (DATE_FORMAT(CURDATE(), '%m%d') < DATE_FORMAT(p.date_of_birth, '%m%d'))
             ) < @ageTo)
+        AND (
+            @starostynDistrictId IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM villagestreet vs_d
+                JOIN villages v_d ON v_d.id = vs_d.villageId
+                WHERE vs_d.id = p.villagestreetId
+                  AND v_d.starostyn_district_Id = @starostynDistrictId
+            )
+)
       ORDER BY p.lastname, p.name",
             new
             {
@@ -103,6 +114,7 @@ public class PersonRepository : IPersonRepository
                 houseNumb,
                 ageFrom,
                 ageTo,
+                starostynDistrictId,
                 statusYear,
                 description
             });
