@@ -59,9 +59,9 @@ public class AnymalRepository : IAnymalRepository
             OR EXISTS (
                 SELECT 1
                 FROM villages v
-                WHERE v.Name = a.village
-                  AND v.CommunityId = a.community_id
-                  AND v.StarostynDistrictId = @starostynDistrictId
+                WHERE v.name = a.village
+                  AND v.community_id = a.community_id
+                  AND v.starostyn_district_id = @starostynDistrictId
             )
         )
 
