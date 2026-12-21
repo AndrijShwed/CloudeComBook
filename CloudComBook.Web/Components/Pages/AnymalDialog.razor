@@ -29,7 +29,9 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <VillageCascadePicker SelectedVillageId="_selectedVillageId"
+                    <VillageCascadePicker SelectedDistrictId="_selectedDistrictId"
+                                          SelectedDistrictIdChanged="OnDistrictChangedAsync"
+                                          SelectedVillageId="_selectedVillageId"
                                           SelectedVillageIdChanged="OnVillageChangedAsync"
                                           Required="true" />
                 </MudItem>
@@ -79,11 +81,20 @@
     private MudForm _form = default!;
     private List<Village> _villages = new();
     private int? _selectedVillageId;
+    private int? _selectedDistrictId;
 
     protected override async Task OnInitializedAsync()
     {
         _villages = await Api.GetVillagesAsync();
-        _selectedVillageId = _villages.FirstOrDefault(v => v.Name == Item.Village)?.Id;
+
+        var village = _villages.FirstOrDefault(v =>
+            string.Equals(
+                v.Name?.Trim(),
+                Item.Village?.Trim(),
+                StringComparison.OrdinalIgnoreCase));
+
+        _selectedVillageId = village?.Id;
+        _selectedDistrictId = village?.StarostynDistrictId;
     }
 
     private Task OnVillageChangedAsync(int? villageId)
@@ -122,6 +133,15 @@
             : await Api.UpdateAnymalAsync(Item);
 
         MudDialog.Close(DialogResult.Ok(success));
+    }
+
+    private Task OnDistrictChangedAsync(int? districtId)
+    {
+        _selectedDistrictId = districtId;
+        _selectedVillageId = null;
+        Item.Village = null;
+
+        return Task.CompletedTask;
     }
 
     private void Cancel() => MudDialog.Cancel();

@@ -28,7 +28,72 @@ public class AnymalRepository : IAnymalRepository
         _db = db;
         _user = user;
     }
+    public async Task<IEnumerable<Anymal>> SearchAsync(
+    string? lastName,
+    string? name,
+    string? surname,
+    string? village,
+    int? starostynDistrictId,
+    bool hasCovs,
+    bool hasHorses,
+    bool hasPigs,
+    bool hasSheeps,
+    bool hasGoats,
+    bool hasBirds,
+    bool hasRabbits,
+    bool hasBeeses)
+    {
+        using var conn = _db.CreateConnection();
 
+        var sql = $@"
+        {Select}
+        WHERE {Scope}
+
+        AND (@lastName IS NULL OR a.lastname LIKE CONCAT('%', @lastName, '%'))
+        AND (@name IS NULL OR a.name LIKE CONCAT('%', @name, '%'))
+        AND (@surname IS NULL OR a.surname LIKE CONCAT('%', @surname, '%'))
+        AND (@village IS NULL OR a.village = @village)
+
+        AND (
+            @starostynDistrictId IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM villages v
+                WHERE v.Name = a.village
+                  AND v.CommunityId = a.community_id
+                  AND v.StarostynDistrictId = @starostynDistrictId
+            )
+        )
+
+        AND (@hasCovs = 0 OR a.covs > 0)
+        AND (@hasHorses = 0 OR a.horses > 0)
+        AND (@hasPigs = 0 OR a.pigs > 0)
+        AND (@hasSheeps = 0 OR a.sheeps > 0)
+        AND (@hasGoats = 0 OR a.goats > 0)
+        AND (@hasBirds = 0 OR a.birds > 0)
+        AND (@hasRabbits = 0 OR a.rabbits > 0)
+        AND (@hasBeeses = 0 OR a.beeses > 0)
+
+        ORDER BY a.lastname, a.name";
+
+        return await conn.QueryAsync<Anymal>(sql, new
+        {
+            communityId = _user.CommunityId,
+            lastName,
+            name,
+            surname,
+            village,
+            starostynDistrictId,
+            hasCovs,
+            hasHorses,
+            hasPigs,
+            hasSheeps,
+            hasGoats,
+            hasBirds,
+            hasRabbits,
+            hasBeeses
+        });
+    }
     public async Task<IEnumerable<Anymal>> GetAllAsync()
     {
         using var conn = _db.CreateConnection();

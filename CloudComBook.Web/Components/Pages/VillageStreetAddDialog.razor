@@ -1,0 +1,180 @@
+﻿@using CloudComBook.Shared.Models
+@using CloudComBook.Web.Services
+@using MudBlazor
+@inject ApiService Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        <MudSelect T="int?" Label="Старостинський округ"
+                   Value="_districtId" ValueChanged="OnDistrictChanged"
+                   Required="true" RequiredError="Оберіть округ"
+                   ToStringFunc="@DistrictText">
+            @foreach (var d in Districts)
+            {
+                <MudSelectItem @key="d.Id" T="int?" Value="@((int?)d.Id)">@d.Name</MudSelectItem>
+            }
+        </MudSelect>
+
+        <MudAutocomplete T="string" Label="Населений пункт"
+                         Value="_villageName" ValueChanged="@((string? v) => _villageName = v ?? "")"
+                         SearchFunc="SearchVillages"
+                         CoerceValue="true" Immediate="true" Clearable="true"
+                         Disabled="_districtId == null"
+                         HelperText="@VillageHint"
+                         Class="mt-2" />
+
+        <MudAutocomplete T="string" Label="Вулиця"
+                         Value="_streetName" ValueChanged="@((string? v) => _streetName = v ?? "")"
+                         SearchFunc="SearchStreets"
+                         CoerceValue="true" Immediate="true" Clearable="true"
+                         HelperText="Оберіть із наявних або введіть нову назву" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">Скасувати</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync" Disabled="_saving">
+            Додати
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter] public List<StarostynDistrict> Districts { get; set; } = new();
+    [Parameter] public List<Village> Villages { get; set; } = new();
+    [Parameter] public List<Street> Streets { get; set; } = new();
+    [Parameter] public List<VillageStreet> ExistingPairs { get; set; } = new();
+    [Parameter] public int? DefaultDistrictId { get; set; }
+
+    private int? _districtId;
+    private string _villageName = "";
+    private string _streetName = "";
+    private bool _saving;
+
+    protected override void OnInitialized() => _districtId = DefaultDistrictId;
+
+    private string? DistrictText(int? id) =>
+        id.HasValue ? Districts.FirstOrDefault(d => d.Id == id)?.Name : null;
+
+    private string VillageHint => _districtId == null
+        ? "Спершу оберіть округ"
+        : "Оберіть із наявних або введіть нову назву";
+
+    private void OnDistrictChanged(int? id)
+    {
+        _districtId = id;
+        _villageName = "";   // інший округ: інший перелік сіл
+    }
+
+    private Task<IEnumerable<string>> SearchVillages(string value, CancellationToken ct) =>
+        Task.FromResult(Villages
+            .Where(v => v.StarostynDistrictId == _districtId && !string.IsNullOrWhiteSpace(v.Name))
+            .Select(v => v.Name!)
+            .Where(n => string.IsNullOrWhiteSpace(value) || n.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(n => n)
+            .AsEnumerable());
+
+    private Task<IEnumerable<string>> SearchStreets(string value, CancellationToken ct) =>
+        Task.FromResult(Streets
+            .Where(s => !string.IsNullOrWhiteSpace(s.Name))
+            .Select(s => s.Name!)
+            .Where(n => string.IsNullOrWhiteSpace(value) || n.Contains(value, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(n => n)
+            .AsEnumerable());
+
+    private void Cancel() => MudDialog.Cancel();
+
+    private async Task SaveAsync()
+    {
+        var villageName = (_villageName ?? "").Trim();
+        var streetName = (_streetName ?? "").Trim();
+
+        if (_districtId == null)
+        {
+            Snackbar.Add("Оберіть старостинський округ", Severity.Warning);
+            return;
+        }
+        if (villageName.Length == 0 || streetName.Length == 0)
+        {
+            Snackbar.Add("Введіть назву населеного пункту і вулиці", Severity.Warning);
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            // населений пункт: існуючий або новий у вибраному окрузі
+            int villageId;
+            var village = Villages.FirstOrDefault(v =>
+                string.Equals(v.Name?.Trim(), villageName, StringComparison.OrdinalIgnoreCase));
+
+            if (village != null)
+            {
+                if (village.StarostynDistrictId != _districtId)
+                {
+                    var other = Districts.FirstOrDefault(d => d.Id == village.StarostynDistrictId)?.Name ?? "іншого округу";
+                    Snackbar.Add($"Населений пункт «{village.Name}» уже належить округу «{other}». Оберіть відповідний округ.",
+                        Severity.Warning);
+                    return;
+                }
+                villageId = village.Id;
+            }
+            else
+            {
+                var created = await Api.CreateVillageAndReturnAsync(
+                    new Village { Name = villageName, StarostynDistrictId = _districtId });
+                if (created == null)
+                {
+                    Snackbar.Add("Не вдалося створити населений пункт (супер-адміну потрібно обрати громаду у верхній панелі)",
+                        Severity.Error);
+                    return;
+                }
+                villageId = created.Id;
+            }
+
+            // вулиця: існуюча або нова
+            int streetId;
+            var street = Streets.FirstOrDefault(s =>
+                string.Equals(s.Name?.Trim(), streetName, StringComparison.OrdinalIgnoreCase));
+
+            if (street != null)
+            {
+                streetId = street.Id;
+            }
+            else
+            {
+                var created = await Api.CreateStreetAndReturnAsync(new Street { Name = streetName });
+                if (created == null)
+                {
+                    Snackbar.Add("Не вдалося створити вулицю", Severity.Error);
+                    return;
+                }
+                streetId = created.Id;
+            }
+
+            // така пара вже є: пояснюємо замість загальної помилки
+            if (ExistingPairs.Any(p => p.VillageId == villageId && p.StreetId == streetId))
+            {
+                Snackbar.Add($"Вулиця «{streetName}» уже є в населеному пункті «{villageName}»", Severity.Warning);
+                return;
+            }
+
+            var success = await Api.CreateVillageStreetAsync(new VillageStreet
+            {
+                VillageId = villageId,
+                StreetId = streetId,
+                IsActive = true
+            });
+
+            if (success)
+                MudDialog.Close(DialogResult.Ok(true));
+            else
+                Snackbar.Add("Не вдалося додати вулицю", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -2,6 +2,7 @@
 
 public class AnymalFilter
 {
+    public int? StarostynDistrictId { get; set; }
     public string? LastName { get; set; }
     public string? Name { get; set; }
     public string? Surname { get; set; }

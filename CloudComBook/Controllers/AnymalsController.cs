@@ -50,6 +50,7 @@ public class AnymalsController : ControllerBase
         [FromQuery] string? name = null,
         [FromQuery] string? surname = null,
         [FromQuery] string? village = null,
+        [FromQuery] int? starostynDistrictId = null,
         [FromQuery] bool hasCovs = false,
         [FromQuery] bool hasHorses = false,
         [FromQuery] bool hasPigs = false,
@@ -60,9 +61,9 @@ public class AnymalsController : ControllerBase
         [FromQuery] bool hasBeeses = false)
     {
         var result = await _repo.SearchAsync(
-            lastName, name, surname, village,
-            hasCovs, hasHorses, hasPigs, hasSheeps,
-            hasGoats, hasBirds, hasRabbits, hasBeeses);
+                    lastName, name, surname, village, starostynDistrictId,
+                    hasCovs, hasHorses, hasPigs, hasSheeps,
+                    hasGoats, hasBirds, hasRabbits, hasBeeses);
         return Ok(result);
     }
 

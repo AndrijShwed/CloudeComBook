@@ -10,7 +10,7 @@
         }
         <MudTextField T="string" @bind-Value="_name" Label="Назва населеного пункту" Required="true" />
         <MudSelect T="int?" Label="Старостинський округ" @bind-Value="_districtId" Class="mt-4">
-            <MudSelectItem T="int?" Value="@((int?)null)">Без старостинського округу — центр громади</MudSelectItem>
+            <MudSelectItem T="int?" Value="@((int?)null)">Центр громади</MudSelectItem>
             @foreach (var district in _districts)
             {
                 <MudSelectItem T="int?" Value="@((int?)district.Id)">@district.Name</MudSelectItem>

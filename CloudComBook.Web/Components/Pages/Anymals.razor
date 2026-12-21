@@ -70,9 +70,12 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="6" md="2">
-                    <VillageCascadePicker SelectedVillageId="SelectedVillageId"
+                    <VillageCascadePicker SelectedDistrictId="_filter.StarostynDistrictId"
+                                          SelectedDistrictIdChanged="OnDistrictFilterChanged"
+                                          SelectedVillageId="SelectedVillageId"
                                           SelectedVillageIdChanged="OnVillageFilterChanged"
-                                          Clearable="true" Dense="true" />
+                                          Clearable="true"
+                                          Dense="true" />
                 </MudItem>
 
             </MudGrid>
@@ -161,6 +164,7 @@
 @code {
     private AnymalFilter _filter = new();
     private List<Anymal> _anymals = new();
+
     private static readonly (string Key, string Label)[] _types =
     {
         ("covs", "Корови"),
@@ -304,4 +308,12 @@
         var options = new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true };
         await DialogService.ShowAsync<AnymalStatisticsDialog>("Статистика", options);
     }
+
+    private Task OnDistrictFilterChanged(int? districtId)
+    {
+        _filter.StarostynDistrictId = districtId;
+        _filter.Village = null;
+        return Task.CompletedTask;
+    }
+
 }

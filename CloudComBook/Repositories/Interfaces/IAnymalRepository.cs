@@ -12,6 +12,21 @@ namespace CloudComBook.API.Repositories.Interfaces
         Task<bool> UpdateAsync(Anymal anymal);
         Task<bool> DeleteAsync(int id);
         Task<bool> ExistsAsync(string lastName, string name, string? surname, string village);
+
+        Task<IEnumerable<Anymal>> SearchAsync(
+                    string? lastName,
+                    string? name,
+                    string? surname,
+                    string? village,
+                    int? starostynDistrictId,
+                    bool hasCovs,
+                    bool hasHorses,
+                    bool hasPigs,
+                    bool hasSheeps,
+                    bool hasGoats,
+                    bool hasBirds,
+                    bool hasRabbits,
+                    bool hasBeeses);
         Task<IEnumerable<Anymal>> SearchAsync(
                      string? lastName = null,
                      string? name = null,

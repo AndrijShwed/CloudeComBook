@@ -12,47 +12,48 @@
 @inject IJSRuntime JS
 @attribute [Authorize]
 
-<PageTitle>Вулиці в населених пунктах</PageTitle>
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
+    <MudText Typo="Typo.h4">Вулиці в населених пунктах</MudText>
+    <AuthorizeView Roles="user,admin" Context="authContext">
+        <Authorized>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       OnClick="OpenAddDialogAsync">
+                Додати вулицю
+            </MudButton>
+        </Authorized>
+    </AuthorizeView>
+</MudStack>
 
-<MudText Typo="Typo.h4" Class="mb-4">Вулиці в населених пунктах</MudText>
 
-<AuthorizeView Roles="user,admin" Context="authContext">
-    <Authorized>
-        <MudPaper Class="pa-4 mb-4">
-            <MudGrid>
-                <MudItem xs="12" md="5">
-                   @*  <VillageCascadePicker SelectedVillageId="_selectedVillageId"
-                                          SelectedVillageIdChanged="OnVillageSelectedAsync"
-                                          Required="true" Dense="true" /> *@
-                    <VillageCascadePicker SelectedDistrictId="@_selectedDistrictId"
-                                          SelectedDistrictIdChanged="@(value => _selectedDistrictId = value)"
-                                          SelectedVillageId="@_selectedVillageId"
-                                          SelectedVillageIdChanged="@(value => _selectedVillageId = value)"
-                                          Clearable="true"
-                                          Dense="true" />
+<AuthorizeView Roles="user,admin">  
+    <Authorized>         
+        <MudPaper Class="pa-4 mb-4">             
+            <MudGrid>                 
+                <MudItem xs="12" md="6">                     
+                    <VillageCascadePicker SelectedDistrictId="@_selectedDistrictId" 
+                    SelectedDistrictIdChanged="@(value => _selectedDistrictId = value)"   
+                    SelectedVillageId="@_selectedVillageId"                              
+                    SelectedVillageIdChanged="@(value => _selectedVillageId = value)"       
+                    Clearable="true"                                          
+                    Dense="true" />                 
                 </MudItem>
-                <MudItem xs="12" md="5">
-                   @*  <MudTextField T="string" @bind-Value="_newStreetName" Label="Введіть назву вулиці" /> *@
+
+                <MudItem xs="12" md="6">
                     <MudTextField T="string"
-                                  @bind-Value="_streetSearch"
-                                  Label="Пошук за назвою вулиці"
-                                  Variant="Variant.Outlined"
-                                  Clearable="true"
-                                  Immediate="true"
-                                  Dense="true" />
-                </MudItem>
-                <MudItem xs="12" md="2" Class="d-flex align-center">
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               FullWidth="true"
-                               OnClick="AddPairAsync">
-                        Додати в таблицю
-                    </MudButton>
+                                    @bind-Value="_streetSearch"
+                                    Label="Пошук за назвою вулиці"
+                                    Variant="Variant.Outlined"
+                                    Clearable="true"
+                                    Immediate="true"
+                                    Dense="true" />
                 </MudItem>
             </MudGrid>
         </MudPaper>
     </Authorized>
 </AuthorizeView>
+
 
 @if (_loading)
 {
@@ -318,4 +319,36 @@ else
 
         return true;
     });
+
+    private async Task OpenAddDialogAsync()
+    {
+        var parameters = new DialogParameters<VillageStreetAddDialog>
+    {
+        { x => x.Districts, await Api.GetStarostynDistrictsAsync() },
+        { x => x.Villages, _villages },
+        { x => x.Streets, _streets },
+        { x => x.ExistingPairs, _villageStreets },
+        { x => x.DefaultDistrictId, _selectedDistrictId }
+    };
+
+        var options = new DialogOptions
+        {
+            CloseOnEscapeKey = true,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true
+        };
+
+        var dialog = await DialogService.ShowAsync<VillageStreetAddDialog>(
+            "Додавання вулиці",
+            parameters,
+            options);
+
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false })
+        {
+            Snackbar.Add("Вулицю успішно додано", Severity.Success);
+            await LoadAsync();
+        }
+    }
 }
