@@ -60,6 +60,15 @@ public class AnymalsController : ControllerBase
         [FromQuery] bool hasRabbits = false,
         [FromQuery] bool hasBeeses = false)
     {
+        bool anyAnimalSelected =
+                hasCovs || hasHorses || hasPigs || hasSheeps ||
+                hasGoats || hasBirds || hasRabbits || hasBeeses;
+
+        if (!anyAnimalSelected)
+        {
+            return BadRequest("Оберіть хоча б один вид тварин для пошуку.");
+        }
+
         var result = await _repo.SearchAsync(
                     lastName, name, surname, village, starostynDistrictId,
                     hasCovs, hasHorses, hasPigs, hasSheeps,

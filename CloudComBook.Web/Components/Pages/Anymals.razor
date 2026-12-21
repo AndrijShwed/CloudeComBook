@@ -100,7 +100,10 @@
                 <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" OnClick="ClearFilter">
                     Очистити фільтри
                 </MudButton>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="LoadAnymalsAsync">
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Disabled="@(!HasAnyAnimalSelected)"
+                           OnClick="@(() => LoadAnymalsAsync())">
                     Пошук
                 </MudButton>
             </MudStack>
@@ -180,6 +183,16 @@
     private string? _animalType;      // вибраний у фільтрі
     private string? _searchedType;    // з яким видом виконано останній пошук
 
+    private bool HasAnyAnimalSelected =>
+    _filter.HasCovs ||
+    _filter.HasHorses ||
+    _filter.HasPigs ||
+    _filter.HasSheeps ||
+    _filter.HasGoats ||
+    _filter.HasBirds ||
+    _filter.HasRabbits ||
+    _filter.HasBeeses;
+
     private void SetType(string key, bool isChecked)
     {
         // клік по вибраному знімає вибір, клік по іншому замінює його
@@ -223,8 +236,16 @@
     private void OnVillageFilterChanged(int? villageId) =>
         _filter.Village = _villages.FirstOrDefault(v => v.Id == villageId)?.Name;
 
-    private async Task LoadAnymalsAsync()
+    private async Task LoadAnymalsAsync(bool showWarning = true)
     {
+        if (!HasAnyAnimalSelected)
+        {
+            _anymals = new();
+            if (showWarning)
+                Snackbar.Add("Оберіть хоча б один вид тварин.", Severity.Warning);
+            return;
+        }
+
         _loading = true;
         _anymals = await Api.GetAnymalsAsync(_filter);
         _searchedType = _animalType;
