@@ -1,5 +1,4 @@
-﻿```razor
-@using CloudComBook.Shared.Models
+﻿@using CloudComBook.Shared.Models
 @using CloudComBook.Web.Services
 @using CloudComBook.Web.Helpers
 @using MudBlazor
@@ -29,38 +28,50 @@
                 </MudItem>
 
                 @* Старостинський округ *@
-                <MudItem xs="12" sm="4">
+                <MudItem xs="12" sm="6">
                     <MudSelect T="int?"
                                Label="Старостинський округ"
-                               Value="_districtId"
-                               ValueChanged="OnDistrictChanged"
+                               Value="_selectedDistrictId"
+                               ValueChanged="OnDistrictChangedAsync"
+                               ToStringFunc="@DistrictText"
                                Clearable="true"
+                               Required="true"
+                               RequiredError="Оберіть старостинський округ"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
                                Dense="true">
 
-                        @foreach (var district in _districts)
+                        @foreach (var d in _districts.OrderBy(d => d.Name))
                         {
-                            <MudSelectItem T="int?" Value="@((int?)district.Id)">
-                                @district.Name
+                            <MudSelectItem @key="d.Id"
+                                           T="int?"
+                                           Value="@((int?)d.Id)">
+                                @d.Name
                             </MudSelectItem>
                         }
                     </MudSelect>
                 </MudItem>
 
                 @* Населений пункт *@
-                <MudItem xs="12" sm="4">
+                <MudItem xs="12" sm="6">
                     <MudSelect T="int?"
                                Label="Населений пункт"
-                               Value="_villageId"
+                               Value="SelectedVillageId"
                                ValueChanged="OnVillageChangedAsync"
+                               ToStringFunc="@VillageText"
                                Clearable="true"
-                               Dense="true"
                                Required="true"
-                               RequiredError="Оберіть населений пункт">
+                               RequiredError="Оберіть населений пункт"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Dense="true">
 
-                        @foreach (var village in VillagesForDistrict)
+                        @foreach (var v in VillagesForDistrict)
                         {
-                            <MudSelectItem T="int?" Value="@((int?)village.Id)">
-                                @village.Name
+                            <MudSelectItem @key="v.Id"
+                                           T="int?"
+                                           Value="@((int?)v.Id)">
+                                @v.Name
                             </MudSelectItem>
                         }
                     </MudSelect>
@@ -172,14 +183,31 @@
     private List<VillageStreet> _availableStreets = new();
     private List<House> _availableHouses = new();
 
+    private int? _selectedVillageId;
+    private int? _selectedDistrictId;
+
     private int? _districtId;
     private int? _villageId;
     private int? _selectedVillageStreetId;
 
     private IEnumerable<Village> VillagesForDistrict =>
-        _districtId == null
-            ? _villages
-            : _villages.Where(v => v.StarostynDistrictId == _districtId);
+         (_selectedDistrictId.HasValue
+             ? _villages.Where(v => v.StarostynDistrictId == _selectedDistrictId)
+             : _villages)
+         .OrderBy(v => v.Name);
+    
+    private string? DistrictText(int? id) =>
+        id.HasValue
+            ? _districts.FirstOrDefault(d => d.Id == id)?.Name
+            : null;
+
+    private string? VillageText(int? id) =>
+        id.HasValue
+            ? _villages.FirstOrDefault(v => v.Id == id)?.Name
+            : null;
+
+    private int? SelectedVillageId =>
+        _villages.FirstOrDefault(v => v.Name == Item.Village)?.Id;
 
     protected override async Task OnInitializedAsync()
     {
@@ -219,6 +247,15 @@
                 }
             }
         }
+    }
+
+    private Task OnDistrictChangedAsync(int? districtId)
+    {
+        _selectedDistrictId = districtId;
+        _selectedVillageId = null;
+        Item.Village = null;
+
+        return Task.CompletedTask;
     }
 
     private void OnDistrictChanged(int? districtId)
@@ -335,4 +372,3 @@
         MudDialog.Cancel();
     }
 }
-```
