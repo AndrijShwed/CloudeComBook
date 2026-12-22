@@ -13,6 +13,7 @@ namespace CloudComBook.API.Repositories.Interfaces
         Task<IEnumerable<Plot>> SearchAsync(
             string? fullName = null,
             string? village = null,
+            int? starostynDistrictId = null,
             string? street = null,
             string? houseNumb = null,
             string? fieldNumber = null,
@@ -23,7 +24,7 @@ namespace CloudComBook.API.Repositories.Interfaces
 
         Task<bool> ExistsAsync(
             string? cadastr, 
-            string? village, 
+            string? village,
             string? street, 
             string? houseNumb, 
             string? plotType, 

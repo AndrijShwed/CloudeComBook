@@ -375,6 +375,9 @@ public class ApiService
         if (!string.IsNullOrWhiteSpace(filter.Village))
             query.Add($"village={Uri.EscapeDataString(filter.Village)}");
 
+        if (filter.StarostynDistrictId.HasValue)
+            query.Add($"starostynDistrictId={filter.StarostynDistrictId.Value}");
+
         if (!string.IsNullOrWhiteSpace(filter.Street))
             query.Add($"street={Uri.EscapeDataString(filter.Street)}");
 

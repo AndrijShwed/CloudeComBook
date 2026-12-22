@@ -43,6 +43,64 @@ public class PlotRepository : IPlotRepository
             new { id, communityId = _user.CommunityId });
     }
 
+    public async Task<IEnumerable<Plot>> SearchAsync(
+    string? fullName,
+    string? village,
+    int? starostynDistrictId,
+    string? street,
+    string? houseNumb,
+    string? fieldNumber,
+    string? plotType,
+    string? plotNumber,
+    string? tenant,
+    string? cadastr)
+    {
+        using var conn = _db.CreateConnection();
+
+        var sql = $@"
+        {Select}
+        WHERE {Scope}
+
+        AND (@fullName IS NULL OR p.fullname LIKE CONCAT('%', @fullName, '%'))
+        AND (@village IS NULL OR p.village = @village)
+        AND (@street IS NULL OR p.street = @street)
+        AND (@houseNumb IS NULL OR p.housenumb = @houseNumb)
+        AND (@fieldNumber IS NULL OR p.fieldnumber = @fieldNumber)
+        AND (@plotType IS NULL OR p.plottype = @plotType)
+        AND (@plotNumber IS NULL OR p.plotnumber = @plotNumber)
+        AND (@tenant IS NULL OR p.tenant = @tenant)
+        AND (@cadastr IS NULL OR p.cadastr = @cadastr)
+
+        AND (
+            @starostynDistrictId IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM villages v
+                WHERE v.name = p.village
+                  AND v.community_id = p.community_id
+                  AND v.starostyn_district_id = @starostynDistrictId
+            )
+        )
+
+        ORDER BY p.fullname";
+
+        return await conn.QueryAsync<Plot>(sql, new
+        {
+            communityId = _user.CommunityId,
+            fullName,
+            village,
+            starostynDistrictId,
+            street,
+            houseNumb,
+            fieldNumber,
+            plotType,
+            plotNumber,
+            tenant,
+            cadastr
+        });
+    }
+
+
     public async Task<IEnumerable<Plot>> SearchAsync(string query)
     {
         using var conn = _db.CreateConnection();
@@ -101,46 +159,6 @@ public class PlotRepository : IPlotRepository
             $"DELETE p FROM plot p WHERE p.id = @id AND {Scope}",
             new { id, communityId = _user.CommunityId });
         return rows > 0;
-    }
-
-    public async Task<IEnumerable<Plot>> SearchAsync(
-        string? fullName = null,
-        string? village = null,
-        string? street = null,
-        string? houseNumb = null,
-        string? fieldNumber = null,
-        string? plotType = null,
-        string? plotNumber = null,
-        string? tenant = null,
-        string? cadastr = null)
-    {
-        using var conn = _db.CreateConnection();
-        return await conn.QueryAsync<Plot>(
-            $@"{Select}
-          WHERE {Scope}
-            AND (@fullName IS NULL OR p.fullname LIKE CONCAT('%', @fullName, '%'))
-            AND (@village IS NULL OR p.village LIKE CONCAT('%', @village, '%'))
-            AND (@street IS NULL OR p.street LIKE CONCAT('%', @street, '%'))
-            AND (@houseNumb IS NULL OR p.housenumb = @houseNumb)
-            AND (@fieldNumber IS NULL OR p.fieldnumber LIKE CONCAT('%', @fieldNumber, '%'))
-            AND (@plotType IS NULL OR p.plottype LIKE CONCAT('%', @plotType, '%'))
-            AND (@plotNumber IS NULL OR p.plotnumber LIKE CONCAT('%', @plotNumber, '%'))
-            AND (@tenant IS NULL OR p.tenant LIKE CONCAT('%', @tenant, '%'))
-            AND (@cadastr IS NULL OR p.cadastr LIKE CONCAT('%', @cadastr, '%'))
-          ORDER BY p.fullname",
-            new
-            {
-                communityId = _user.CommunityId,
-                fullName,
-                village,
-                street,
-                houseNumb,
-                fieldNumber,
-                plotType,
-                plotNumber,
-                tenant,
-                cadastr
-            });
     }
 
     public async Task<bool> ExistsAsync(string? cadastr,

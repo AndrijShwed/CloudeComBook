@@ -4,6 +4,7 @@ public class PlotFilter
 {
     public string? FullName { get; set; }
     public string? Village { get; set; }
+    public int? StarostynDistrictId { get; set; }
     public string? Street { get; set; }
     public string? HouseNumb { get; set; }
     public string? FieldNumber { get; set; }

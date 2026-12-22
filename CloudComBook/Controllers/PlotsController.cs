@@ -40,6 +40,7 @@ public class PlotsController : ControllerBase
     public async Task<IActionResult> Search(
         [FromQuery] string? fullName = null,
         [FromQuery] string? village = null,
+        [FromQuery] int? starostynDistrictId = null,
         [FromQuery] string? street = null,
         [FromQuery] string? houseNumb = null,
         [FromQuery] string? fieldNumber = null,
@@ -49,7 +50,7 @@ public class PlotsController : ControllerBase
         [FromQuery] string? cadastr = null)
     {
         var result = await _repo.SearchAsync(
-            fullName, village, street, houseNumb,
+            fullName, village, starostynDistrictId, street, houseNumb,
             fieldNumber, plotType, plotNumber, tenant, cadastr);
         return Ok(result);
     }

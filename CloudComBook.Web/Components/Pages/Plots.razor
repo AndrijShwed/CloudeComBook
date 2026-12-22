@@ -313,6 +313,7 @@
     private bool HasSearchFilters =>
         !string.IsNullOrWhiteSpace(_filter.FullName) ||
         !string.IsNullOrWhiteSpace(_filter.Village) ||
+        _filter.StarostynDistrictId.HasValue ||
         !string.IsNullOrWhiteSpace(_filter.Street) ||
         !string.IsNullOrWhiteSpace(_filter.HouseNumb) ||
         !string.IsNullOrWhiteSpace(_filter.FieldNumber) ||
@@ -343,6 +344,8 @@
     {
         _districtId = districtId;
 
+        _filter.StarostynDistrictId = districtId;
+
         OnVillageChanged(null);
     }
 
@@ -361,7 +364,14 @@
         _filter.Village = village?.Name;
 
         if (village != null)
+        {
             _districtId = village.StarostynDistrictId;
+            _filter.StarostynDistrictId = village.StarostynDistrictId;
+        }
+        else
+        {
+            _filter.StarostynDistrictId = _districtId;
+        }
 
         _availableStreets = villageId == null
             ? new List<VillageStreet>()
@@ -587,4 +597,3 @@
         // Вони завантажуються лише після натискання кнопки "Пошук".
     }
 }
-```
