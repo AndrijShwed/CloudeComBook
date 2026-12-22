@@ -1,7 +1,9 @@
-﻿@using CloudComBook.Shared.Models
+﻿```razor
+@using CloudComBook.Shared.Models
 @using CloudComBook.Web.Services
 @using CloudComBook.Web.Helpers
 @using MudBlazor
+
 @inject ApiService Api
 @inject IDialogService DialogService
 
@@ -11,146 +13,204 @@
             <MudGrid Spacing="2">
 
                 <MudItem xs="12" sm="6">
-                    <MudTextField Value="Item.FullName"
+                    <MudTextField T="string"
+                                  Value="Item.FullName"
                                   Immediate="true"
                                   ValueChanged="@((string? v) => Item.FullName = TextHelper.CapitalizeWords(v))"
-                                  Label="Власник (ПІБ)" Required="true" RequiredError="Обов'язкове поле" />
+                                  Label="Власник (ПІБ)"
+                                  Required="true"
+                                  RequiredError="Обов'язкове поле" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudTextField @bind-Value="Item.Tenant" Label="Орендар" />
+                    <MudTextField T="string"
+                                  @bind-Value="Item.Tenant"
+                                  Label="Орендар" />
                 </MudItem>
 
+                @* Старостинський округ *@
                 <MudItem xs="12" sm="4">
-                    <VillageCascadePicker SelectedVillageId="_villageId"
-                                          SelectedVillageIdChanged="OnVillageChangedAsync"
-                                          Required="true" />
+                    <MudSelect T="int?"
+                               Label="Старостинський округ"
+                               Value="_districtId"
+                               ValueChanged="OnDistrictChanged"
+                               Clearable="true"
+                               Dense="true">
+
+                        @foreach (var district in _districts)
+                        {
+                            <MudSelectItem T="int?" Value="@((int?)district.Id)">
+                                @district.Name
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
                 </MudItem>
 
+                @* Населений пункт *@
                 <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Label="Вулиця"
+                    <MudSelect T="int?"
+                               Label="Населений пункт"
+                               Value="_villageId"
+                               ValueChanged="OnVillageChangedAsync"
+                               Clearable="true"
+                               Dense="true"
+                               Required="true"
+                               RequiredError="Оберіть населений пункт">
+
+                        @foreach (var village in VillagesForDistrict)
+                        {
+                            <MudSelectItem T="int?" Value="@((int?)village.Id)">
+                                @village.Name
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                @* Вулиця *@
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="string"
+                               Label="Вулиця"
                                Value="Item.Street"
                                ValueChanged="OnStreetChangedAsync"
-                               Disabled="_villageId == null">
+                               Disabled="_villageId == null"
+                               Clearable="true">
+
                         @foreach (var vs in _availableStreets)
                         {
-                            <MudSelectItem T="string" Value="@vs.StreetName">@vs.StreetName</MudSelectItem>
+                            <MudSelectItem T="string" Value="@vs.StreetName">
+                                @vs.StreetName
+                            </MudSelectItem>
                         }
                     </MudSelect>
                 </MudItem>
 
+                @* Номер будинку *@
                 <MudItem xs="12" sm="4">
-                    <MudSelect T="string" Label="Номер будинку"
+                    <MudSelect T="string"
+                               Label="Номер будинку"
                                @bind-Value="Item.HouseNumb"
-                               Disabled="_selectedVillageStreetId == null">
+                               Disabled="_selectedVillageStreetId == null"
+                               Clearable="true">
+
                         @foreach (var h in _availableHouses)
                         {
-                            <MudSelectItem T="string" Value="@h.NumbOfHouse">@h.NumbOfHouse</MudSelectItem>
+                            <MudSelectItem T="string" Value="@h.NumbOfHouse">
+                                @h.NumbOfHouse
+                            </MudSelectItem>
                         }
                     </MudSelect>
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
-                    <MudTextField @bind-Value="Item.FieldNumber" Label="Номер поля" />
+                    <MudTextField T="string"
+                                  @bind-Value="Item.FieldNumber"
+                                  Label="Номер поля" />
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
-                    <MudTextField @bind-Value="Item.PlotType" Label="Тип ділянки" />
+                    <MudTextField T="string"
+                                  @bind-Value="Item.PlotType"
+                                  Label="Тип ділянки" />
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
-                    <MudTextField @bind-Value="Item.PlotNumber" Label="Номер ділянки" />
+                    <MudTextField T="string"
+                                  @bind-Value="Item.PlotNumber"
+                                  Label="Номер ділянки" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudNumericField @bind-Value="Item.PlotArea" Label="Площа (га)" />
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="Item.PlotArea"
+                                     Label="Площа (га)" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6">
-                    <MudTextField Value="Item.Cadastr"
+                    <MudTextField T="string"
+                                  Value="Item.Cadastr"
                                   ValueChanged="@((string? v) => Item.Cadastr = TextHelper.FormatCadastr(v))"
                                   Label="Кадастровий номер"
                                   Placeholder="0000000000:00:000:0000" />
                 </MudItem>
 
                 <MudItem xs="12">
-                    <MudTextField @bind-Value="Item.Url" Label="Посилання (URL)" />
+                    <MudTextField T="string"
+                                  @bind-Value="Item.Url"
+                                  Label="Посилання (URL)" />
                 </MudItem>
 
             </MudGrid>
         </MudForm>
     </DialogContent>
+
     <DialogActions>
-        <MudButton OnClick="Cancel">Скасувати</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">Зберегти</MudButton>
+        <MudButton OnClick="Cancel">
+            Скасувати
+        </MudButton>
+
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   OnClick="SaveAsync">
+            Зберегти
+        </MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    [Parameter] public Plot Item { get; set; } = new();
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public Plot Item { get; set; } = new();
 
     private MudForm _form = default!;
 
-    private async Task SaveAsync()
-    {
-        await _form.ValidateAsync();
-
-        if (!_form.IsValid)
-            return;
-
-        var exists = await Api.PlotExistsAsync(
-            Item.Cadastr, Item.Village, Item.Street, Item.HouseNumb, Item.PlotType,
-            Item.Id == 0 ? null : Item.Id);
-
-        if (exists)
-        {
-            var confirmed = await DialogService.ShowMessageBoxAsync(
-                "Можливий дублікат",
-                "Ділянка з таким кадастровим номером, або з такою ж адресою (для типу ОЖБ), вже є в реєстрі. Зберегти все одно?",
-                yesText: "Зберегти", cancelText: "Скасувати");
-
-            if (confirmed != true)
-                return;
-        }
-
-        bool success = Item.Id == 0
-            ? await Api.CreatePlotAsync(Item)
-            : await Api.UpdatePlotAsync(Item);
-
-        MudDialog.Close(DialogResult.Ok(success));
-    }
-
-    private void Cancel() => MudDialog.Cancel();
-
+    private List<StarostynDistrict> _districts = new();
     private List<Village> _villages = new();
     private List<VillageStreet> _villageStreets = new();
+
     private List<VillageStreet> _availableStreets = new();
-    private int? _villageId;
     private List<House> _availableHouses = new();
+
+    private int? _districtId;
+    private int? _villageId;
     private int? _selectedVillageStreetId;
+
+    private IEnumerable<Village> VillagesForDistrict =>
+        _districtId == null
+            ? _villages
+            : _villages.Where(v => v.StarostynDistrictId == _districtId);
 
     protected override async Task OnInitializedAsync()
     {
+        _districts = await Api.GetStarostynDistrictsAsync();
         _villages = await Api.GetVillagesAsync();
         _villageStreets = await Api.GetVillageStreetsAsync();
 
+        // Відновлюємо округ і населений пункт під час редагування.
         if (!string.IsNullOrWhiteSpace(Item.Village))
         {
-            var village = _villages.FirstOrDefault(v => v.Name == Item.Village);
+            var village = _villages.FirstOrDefault(
+                v => v.Name == Item.Village);
+
             if (village != null)
             {
                 _villageId = village.Id;
+                _districtId = village.StarostynDistrictId;
+
                 _availableStreets = _villageStreets
                     .Where(vs => vs.VillageId == village.Id && vs.IsActive)
                     .ToList();
 
                 if (!string.IsNullOrWhiteSpace(Item.Street))
                 {
-                    var vs = _availableStreets.FirstOrDefault(x => x.StreetName == Item.Street);
+                    var vs = _availableStreets.FirstOrDefault(
+                        x => x.StreetName == Item.Street);
+
                     if (vs != null)
                     {
                         _selectedVillageStreetId = vs.Id;
+
                         _availableHouses = (await Api.GetHousesByVillageStreetIdAsync(vs.Id))
                             .OrderBy(h => GetHouseNumberSortKey(h.NumbOfHouse))
                             .ThenBy(h => h.NumbOfHouse, StringComparer.OrdinalIgnoreCase)
@@ -161,20 +221,49 @@
         }
     }
 
-    private void OnVillageChangedAsync(int? villageId)
+    private void OnDistrictChanged(int? districtId)
     {
-        _villageId = villageId;
+        _districtId = districtId;
+
+        // Після зміни округу скидаємо залежні поля.
+        _villageId = null;
+        Item.Village = null;
         Item.Street = null;
         Item.HouseNumb = null;
+
         _selectedVillageStreetId = null;
-        _availableHouses = new List<House>();
+        _availableStreets.Clear();
+        _availableHouses.Clear();
+    }
+
+    private Task OnVillageChangedAsync(int? villageId)
+    {
+        _villageId = villageId;
+
+        Item.Street = null;
+        Item.HouseNumb = null;
+
+        _selectedVillageStreetId = null;
+        _availableHouses.Clear();
 
         var village = _villages.FirstOrDefault(v => v.Id == villageId);
+
         Item.Village = village?.Name;
 
-        _availableStreets = villageId == null
-            ? new List<VillageStreet>()
-            : _villageStreets.Where(vs => vs.VillageId == villageId && vs.IsActive).ToList();
+        if (village != null)
+        {
+            _districtId = village.StarostynDistrictId;
+
+            _availableStreets = _villageStreets
+                .Where(vs => vs.VillageId == village.Id && vs.IsActive)
+                .ToList();
+        }
+        else
+        {
+            _availableStreets.Clear();
+        }
+
+        return Task.CompletedTask;
     }
 
     private async Task OnStreetChangedAsync(string? streetName)
@@ -182,7 +271,9 @@
         Item.Street = streetName;
         Item.HouseNumb = null;
 
-        var vs = _availableStreets.FirstOrDefault(x => x.StreetName == streetName);
+        var vs = _availableStreets.FirstOrDefault(
+            x => x.StreetName == streetName);
+
         _selectedVillageStreetId = vs?.Id;
 
         _availableHouses = vs == null
@@ -199,6 +290,49 @@
             return int.MaxValue;
 
         var digits = new string(numb.TakeWhile(char.IsDigit).ToArray());
-        return int.TryParse(digits, out var n) ? n : int.MaxValue;
+
+        return int.TryParse(digits, out var n)
+            ? n
+            : int.MaxValue;
+    }
+
+    private async Task SaveAsync()
+    {
+        await _form.ValidateAsync();
+
+        if (!_form.IsValid)
+            return;
+
+        var exists = await Api.PlotExistsAsync(
+            Item.Cadastr,
+            Item.Village,
+            Item.Street,
+            Item.HouseNumb,
+            Item.PlotType,
+            Item.Id == 0 ? null : Item.Id);
+
+        if (exists)
+        {
+            var confirmed = await DialogService.ShowMessageBoxAsync(
+                "Можливий дублікат",
+                "Ділянка з таким кадастровим номером, або з такою ж адресою (для типу ОЖБ), вже є в реєстрі. Зберегти все одно?",
+                yesText: "Зберегти",
+                cancelText: "Скасувати");
+
+            if (confirmed != true)
+                return;
+        }
+
+        bool success = Item.Id == 0
+            ? await Api.CreatePlotAsync(Item)
+            : await Api.UpdatePlotAsync(Item);
+
+        MudDialog.Close(DialogResult.Ok(success));
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
     }
 }
+```

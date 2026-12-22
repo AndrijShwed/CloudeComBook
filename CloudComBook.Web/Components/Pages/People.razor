@@ -13,8 +13,10 @@
 @inject IJSRuntime JS
 
 <PageTitle>Люди</PageTitle>
+
 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
     <MudText Typo="Typo.h6">Список людей</MudText>
+
     <AuthorizeView Roles="user,admin" Context="addContext">
         <Authorized>
             <MudButton Variant="Variant.Filled"
@@ -39,7 +41,8 @@
                     <MudGrid Spacing="2">
 
                         <MudItem xs="12" sm="6" md="2">
-                            <MudTextField Value="Vm.Filter.LastName"
+                            <MudTextField T="string" 
+                                          Value="Vm.Filter.LastName"
                                           Immediate="true"
                                           ValueChanged="@((string? v) => Vm.Filter.LastName = TextHelper.CapitalizeWords(v))"
                                           Label="Прізвище"
@@ -49,7 +52,8 @@
                         </MudItem>
 
                         <MudItem xs="12" sm="6" md="2">
-                            <MudTextField Value="Vm.Filter.Name"
+                            <MudTextField T="string"
+                                          Value="Vm.Filter.Name"
                                           Immediate="true"
                                           ValueChanged="@((string? v) => Vm.Filter.Name = TextHelper.CapitalizeWords(v))"
                                           Label="Ім'я"
@@ -59,7 +63,8 @@
                         </MudItem>
 
                         <MudItem xs="12" sm="6" md="2">
-                            <MudTextField Value="Vm.Filter.Surname"
+                            <MudTextField T="string"
+                                          Value="Vm.Filter.Surname"
                                           Immediate="true"
                                           ValueChanged="@((string? v) => Vm.Filter.Surname = TextHelper.CapitalizeWords(v))"
                                           Label="По батькові"
@@ -128,15 +133,56 @@
                 <MudItem xs="12">
                     <MudGrid Spacing="2">
 
-                        <MudItem xs="12" sm="4" md="2">
-                            <VillageCascadePicker SelectedDistrictId="Vm.Filter.StarostynDistrictId"
-                                                  SelectedDistrictIdChanged="Vm.OnDistrictChanged"
-                                                  SelectedVillageId="Vm.Filter.VillageId"
-                                                  SelectedVillageIdChanged="Vm.OnVillageChanged"
-                                                  Clearable="true"
-                                                  Dense="true" />
+                        @* Старостинський округ *@
+                        <MudItem xs="12" sm="8" md="4">
+                            <MudSelect T="int?"
+                                       Label="Старостинський округ"
+                                       Style="width: 100%;"
+                                       Value="Vm.Filter.StarostynDistrictId"
+                                       ValueChanged="Vm.OnDistrictChanged"
+                                       ToStringFunc="@DistrictText"
+                                       Variant="Variant.Outlined"
+                                       Clearable="true"
+                                       Margin="Margin.Dense"
+                                       Dense="true">
+
+                                @foreach (var d in _districts.OrderBy(d => d.Name))
+                                {
+                                    <MudSelectItem @key="d.Id"
+                                                   T="int?"
+                                                   Value="@((int?)d.Id)">
+                                        @d.Name
+                                    </MudSelectItem>
+                                }
+
+                            </MudSelect>
                         </MudItem>
 
+                        @* Населений пункт *@
+                        <MudItem xs="12" sm="4" md="2">
+                            <MudSelect T="int?"
+                                       Label="Населений пункт"
+                                       Value="Vm.Filter.VillageId"
+                                       ValueChanged="Vm.OnVillageChanged"
+                                       ToStringFunc="@VillageText"
+                                       Variant="Variant.Outlined"
+                                       Clearable="true"
+                                       Margin="Margin.Dense"
+                                       Dense="true">
+
+                                @foreach (var v in VillagesForDistrict)
+                                {
+                                    <MudSelectItem @key="v.Id"
+                                                   T="int?"
+                                                   Value="@((int?)v.Id)">
+                                        @v.Name
+                                    </MudSelectItem>
+                                }
+
+                            </MudSelect>
+                        </MudItem>
+
+                        @* Вулиця *@
                         <MudItem xs="12" sm="4" md="2">
                             <MudSelect T="int?"
                                        Label="Вулиця"
@@ -158,6 +204,7 @@
                             </MudSelect>
                         </MudItem>
 
+                        @* Будинок *@
                         <MudItem xs="12" sm="4" md="2">
                             <MudAutocomplete T="string"
                                              Label="Будинок"
@@ -218,13 +265,12 @@
 
             <MudStack Row="true"
                       AlignItems="AlignItems.Center"
-                      Class="mt-2" Spacing="2">
+                      Class="mt-2"
+                      Spacing="2">
 
                 <MudText Typo="Typo.body2" Class="mb-2">
                     <b>Кількість записів: @Vm.People.Count</b>
                 </MudText>
-
-                
 
                 <MudSpacer />
 
@@ -250,7 +296,9 @@
     <MudPaper Class="pa-2">
 
         <MudTable Items="Vm.People"
-                  Hover="true" Dense="true" FixedHeader="true"
+                  Hover="true"
+                  Dense="true"
+                  FixedHeader="true"
                   Height="calc(100vh - 350px)"
                   Striped="true"
                   Loading="Vm.Loading"
@@ -261,13 +309,11 @@
                 <MudTh>Ім'я</MudTh>
                 <MudTh>По батькові</MudTh>
                 <MudTh>Дата народження</MudTh>
-               @*  <MudTh>Стать</MudTh> *@
                 <MudTh>Статус</MudTh>
                 <MudTh>Дата зміни статусу</MudTh>
                 <MudTh>Населений пункт</MudTh>
                 <MudTh>Вулиця</MudTh>
                 <MudTh>Будинок</MudTh>
-               @*  <MudTh>Реєстрація</MudTh> *@
                 <MudTh>Дії</MudTh>
                 <MudTh>Довідка</MudTh>
             </HeaderContent>
@@ -277,13 +323,12 @@
                 <MudTd>@context.Name</MudTd>
                 <MudTd>@context.Surname</MudTd>
                 <MudTd>@context.DateOfBirth?.ToString("dd.MM.yyyy")</MudTd>
-               @*  <MudTd>@context.Sex</MudTd> *@
                 <MudTd>@context.Status</MudTd>
                 <MudTd>@context.MDateFormatted</MudTd>
                 <MudTd>@context.VillageName</MudTd>
                 <MudTd>@context.StreetName</MudTd>
                 <MudTd>@context.NumbOfHouse</MudTd>
-                @* <MudTd>@context.Registr</MudTd> *@
+
                 <MudTd>
                     <AuthorizeView Roles="user,admin" Context="editContext">
                         <Authorized>
@@ -293,6 +338,7 @@
                                            OnClick="@(() => OpenPersonDialog(context))" />
                         </Authorized>
                     </AuthorizeView>
+
                     <AuthorizeView Roles="admin" Context="deleteContext">
                         <Authorized>
                             <MudIconButton Icon="@Icons.Material.Filled.Delete"
@@ -302,6 +348,7 @@
                         </Authorized>
                     </AuthorizeView>
                 </MudTd>
+
                 <MudTd>
                     <AuthorizeView Roles="user,admin" Context="documentContext">
                         <Authorized>
@@ -309,12 +356,14 @@
                                      Color="Color.Secondary"
                                      Size="Size.Small"
                                      Dense="true">
+
                                 @foreach (var type in DocumentTypeConfig.DisplayNames)
                                 {
                                     <MudMenuItem OnClick="@(() => GenerateDocumentAsync(context, type.Key))">
                                         @type.Value
                                     </MudMenuItem>
                                 }
+
                             </MudMenu>
                         </Authorized>
                     </AuthorizeView>
@@ -341,7 +390,32 @@
 
 @code
 {
-    private Task<IEnumerable<string>> SearchHouseNumbers(string value, CancellationToken cancellationToken)
+    private List<StarostynDistrict> _districts = new();
+
+    // ---------- Вибір округу та населеного пункту ----------
+
+    private IEnumerable<Village> VillagesForDistrict =>
+        (Vm.Filter.StarostynDistrictId.HasValue
+            ? Vm.Villages.Where(v =>
+                v.StarostynDistrictId == Vm.Filter.StarostynDistrictId)
+            : Vm.Villages)
+        .OrderBy(v => v.Name);
+
+    private string? DistrictText(int? id) =>
+        id.HasValue
+            ? _districts.FirstOrDefault(d => d.Id == id)?.Name
+            : null;
+
+    private string? VillageText(int? id) =>
+        id.HasValue
+            ? Vm.Villages.FirstOrDefault(v => v.Id == id)?.Name
+            : null;
+
+    // ---------- Пошук номерів будинків ----------
+
+    private Task<IEnumerable<string>> SearchHouseNumbers(
+        string value,
+        CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -360,14 +434,21 @@
             houseNumbers.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
     }
 
+    // ---------- Завантаження ----------
+
     protected override async Task OnInitializedAsync()
     {
+        _districts = await Api.GetStarostynDistrictsAsync();
+
         await Vm.InitializeAsync();
     }
+
+    // ---------- Пошук ----------
 
     private async Task SearchAsync()
     {
         var f = Vm.Filter;
+
         var isEmpty =
             string.IsNullOrWhiteSpace(f.LastName) &&
             string.IsNullOrWhiteSpace(f.Name) &&
@@ -385,25 +466,31 @@
 
         if (isEmpty)
         {
-            Snackbar.Add("Заповніть хоча б одне поле фільтра для пошуку", Severity.Warning);
+            Snackbar.Add(
+                "Заповніть хоча б одне поле фільтра для пошуку",
+                Severity.Warning);
+
             return;
         }
 
         await Vm.LoadPeopleAsync();
     }
 
+    // ---------- Очищення фільтрів ----------
+
     private async Task ClearFilter()
     {
         Vm.ClearFilter();
-        // await Vm.LoadPeopleAsync();
     }
+
+    // ---------- Класи рядків таблиці ----------
 
     private string GetRowClass(Person context, int rowNumber)
     {
-
         if (context.Registr == "ні")
         {
-            if (context.Status == "помер" || context.Status == "загинув на війні")
+            if (context.Status == "помер" ||
+                context.Status == "загинув на війні")
             {
                 return "row-pomer";
             }
@@ -416,12 +503,18 @@
         return string.Empty;
     }
 
-    [Inject] private IDialogService DialogService { get; set; } = default!;
-    [Inject] private ISnackbar Snackbar { get; set; } = default!;
+    [Inject]
+    private IDialogService DialogService { get; set; } = default!;
+
+    [Inject]
+    private ISnackbar Snackbar { get; set; } = default!;
+
+    // ---------- Додавання та редагування ----------
 
     private async Task OpenPersonDialog(Person? item)
     {
         var isNew = item == null;
+
         var model = item == null
             ? new Person()
             : new Person
@@ -445,9 +538,9 @@
             };
 
         var parameters = new DialogParameters<PersonDialog>
-    {
-        { "Item", model }
-    };
+        {
+            { "Item", model }
+        };
 
         var options = new DialogOptions
         {
@@ -457,10 +550,15 @@
         };
 
         var dialog = await DialogService.ShowAsync<PersonDialog>(
-            isNew ? "Додати людину" : "Редагувати людину", parameters, options);
+            isNew ? "Додати людину" : "Редагувати людину",
+            parameters,
+            options);
+
         var result = await dialog.Result;
 
-        if (result is { Canceled: false } && result.Data is bool success && success)
+        if (result is { Canceled: false } &&
+            result.Data is bool success &&
+            success)
         {
             Snackbar.Add("Збережено", Severity.Success);
             Vm.ClearFilter();
@@ -471,16 +569,21 @@
         }
     }
 
+    // ---------- Видалення ----------
+
     private async Task DeletePersonAsync(Person item)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync(
             "Підтвердження",
             $"Видалити {item.LastName} {item.Name}?",
-            yesText: "Видалити", cancelText: "Скасувати");
+            yesText: "Видалити",
+            cancelText: "Скасувати");
 
-        if (confirmed != true) return;
+        if (confirmed != true)
+            return;
 
         var success = await Api.DeletePersonAsync(item.PeopleId);
+
         if (success)
         {
             Snackbar.Add("Видалено", Severity.Success);
@@ -492,18 +595,33 @@
         }
     }
 
+    // ---------- Формування довідок ----------
+
     private async Task GenerateDocumentAsync(Person person, string templateType)
     {
         var fieldSpecs = DocumentTypeConfig.GetFields(templateType);
+
         Dictionary<string, string> extraFields = new();
 
         if (fieldSpecs.Count > 0)
         {
-            var parameters = new DialogParameters<DocumentFieldsDialog> { { "Fields", fieldSpecs } };
-            var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true, CloseButton = true };
+            var parameters = new DialogParameters<DocumentFieldsDialog>
+            {
+                { "Fields", fieldSpecs }
+            };
+
+            var options = new DialogOptions
+            {
+                MaxWidth = MaxWidth.Small,
+                FullWidth = true,
+                CloseButton = true
+            };
 
             var dialog = await DialogService.ShowAsync<DocumentFieldsDialog>(
-                $"Дані для: {DocumentTypeConfig.DisplayNames[templateType]}", parameters, options);
+                $"Дані для: {DocumentTypeConfig.DisplayNames[templateType]}",
+                parameters,
+                options);
+
             var result = await dialog.Result;
 
             if (result is { Canceled: true } || result?.Data == null)
@@ -523,17 +641,26 @@
 
         if (generated == null)
         {
-            Snackbar.Add("Не вдалося сформувати документ. Перевірте, чи завантажено шаблон.", Severity.Error);
+            Snackbar.Add(
+                "Не вдалося сформувати документ. Перевірте, чи завантажено шаблон.",
+                Severity.Error);
+
             return;
         }
 
-        await DownloadFileAsync(generated.Value.FileName, generated.Value.Bytes);
+        await DownloadFileAsync(
+            generated.Value.FileName,
+            generated.Value.Bytes);
     }
 
     private async Task DownloadFileAsync(string fileName, byte[] bytes)
     {
         var base64 = Convert.ToBase64String(bytes);
-        await JS.InvokeVoidAsync("downloadFileFromBase64", fileName,
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document", base64);
+
+        await JS.InvokeVoidAsync(
+            "downloadFileFromBase64",
+            fileName,
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            base64);
     }
 }

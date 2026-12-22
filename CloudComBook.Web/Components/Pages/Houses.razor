@@ -16,7 +16,24 @@
 
 <PageTitle>Будинки</PageTitle>
 
-<MudText Typo="Typo.h4" Class="mb-4">Будинки</MudText>
+<MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
+    <MudText Typo="Typo.h6">Будинки</MudText>
+
+    <AuthorizeView Roles="user,admin" Context="addContext">
+        <Authorized>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.AddHome"
+                       Disabled="@(_selectedVillageStreetId == null)"
+                       OnClick="@(async () => await OpenHouseDialog(null))">
+                Додати будинок
+            </MudButton>
+        </Authorized>
+    </AuthorizeView>
+</MudStack>
+
+@* <MudText Typo="Typo.h4" Class="mb-4">Будинки</MudText> *@
 
 <MudPaper Class="pa-4 mb-4">
     <MudGrid>
@@ -104,7 +121,7 @@
         </MudItem>
 
         @* Додати будинок *@
-        <MudItem xs="12" md="2" Class="d-flex align-center">
+        @* <MudItem xs="12" md="2" Class="d-flex align-center">
             <AuthorizeView Roles="admin" Context="addContext">
                 <Authorized>
                     <MudButton Variant="Variant.Filled"
@@ -116,7 +133,7 @@
                     </MudButton>
                 </Authorized>
             </AuthorizeView>
-        </MudItem>
+        </MudItem> *@
 
     </MudGrid>
 </MudPaper>
@@ -375,6 +392,15 @@ else
 
     private async Task OpenHouseDialog(House? item)
     {
+        if (item == null && _selectedVillageStreetId == null)
+        {
+            Snackbar.Add(
+                "Спочатку оберіть населений пункт та вулицю",
+                Severity.Warning);
+
+            return;
+        }
+
         var isNew = item == null;
 
         var model = item == null
