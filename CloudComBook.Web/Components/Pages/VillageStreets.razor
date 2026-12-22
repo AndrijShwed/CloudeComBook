@@ -1,16 +1,17 @@
 ﻿@page "/village-streets"
-@attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @using CloudComBook.Shared.Models
 @using CloudComBook.Web.Services
 @using Microsoft.AspNetCore.Authorization
 @using Microsoft.AspNetCore.Components.Forms
-@using MudBlazor
 @using Microsoft.AspNetCore.Components.Authorization
+@using MudBlazor
 @inject IDialogService DialogService
 @inject ApiService Api
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
 @attribute [Authorize]
+
+<PageTitle>Вулиці в населених пунктах</PageTitle>
 
 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-4">
     <MudText Typo="Typo.h4">Вулиці в населених пунктах</MudText>
@@ -26,34 +27,48 @@
     </AuthorizeView>
 </MudStack>
 
+<MudPaper Class="pa-3 mb-3">
+    <MudGrid Spacing="2">
 
-<AuthorizeView Roles="user,admin">  
-    <Authorized>         
-        <MudPaper Class="pa-4 mb-4">             
-            <MudGrid>                 
-                <MudItem xs="12" md="6">                     
-                    <VillageCascadePicker SelectedDistrictId="@_selectedDistrictId" 
-                    SelectedDistrictIdChanged="@(value => _selectedDistrictId = value)"   
-                    SelectedVillageId="@_selectedVillageId"                              
-                    SelectedVillageIdChanged="@(value => _selectedVillageId = value)"       
-                    Clearable="true"                                          
-                    Dense="true" />                 
-                </MudItem>
+        <MudItem xs="12" md="4">
+            <MudSelect T="int?" Label="Старостинський округ"
+                       Value="_selectedDistrictId"
+                       ValueChanged="OnDistrictChanged"
+                       ToStringFunc="@DistrictText"
+                       Clearable="true"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                @foreach (var d in _districts.OrderBy(d => d.Name))
+                {
+                    <MudSelectItem @key="d.Id" T="int?" Value="@((int?)d.Id)">@d.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
 
-                <MudItem xs="12" md="6">
-                    <MudTextField T="string"
-                                    @bind-Value="_streetSearch"
-                                    Label="Пошук за назвою вулиці"
-                                    Variant="Variant.Outlined"
-                                    Clearable="true"
-                                    Immediate="true"
-                                    Dense="true" />
-                </MudItem>
-            </MudGrid>
-        </MudPaper>
-    </Authorized>
-</AuthorizeView>
+        <MudItem xs="12" md="4">
+            <MudSelect T="int?" Label="Населений пункт"
+                       Value="_selectedVillageId"
+                       ValueChanged="OnVillageChanged"
+                       ToStringFunc="@VillageText"
+                       Clearable="true"
+                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
+                @foreach (var v in VillagesForDistrict)
+                {
+                    <MudSelectItem @key="v.Id" T="int?" Value="@((int?)v.Id)">@v.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
 
+        <MudItem xs="12" md="4">
+            <MudTextField T="string"
+                          @bind-Value="_streetSearch"
+                          Label="Пошук за назвою вулиці"
+                          Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Clearable="true"
+                          Immediate="true" />
+        </MudItem>
+
+    </MudGrid>
+</MudPaper>
 
 @if (_loading)
 {
@@ -62,14 +77,14 @@
 else
 {
     <MudTable Items="@FilteredVillageStreets" Hover="true" Dense="true" FixedHeader="true"
-              Height="calc(100vh - 280px)">
+              Height="calc(100vh - 330px)">
         <HeaderContent>
-            <MudTh>Населений пункт</MudTh>
-            <MudTh>Вулиця</MudTh>
-            <MudTh>Стара назва вулиці</MudTh>
-            <MudTh>Дата зміни назви</MudTh>
-            <MudTh>Документ</MudTh>
-            <MudTh>Дії</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Населений пункт</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Вулиця</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Стара назва вулиці</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Дата зміни назви</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Документ</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Дії</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Населений пункт">@context.VillageName</MudTd>
@@ -127,12 +142,11 @@ else
     private List<VillageStreet> _villageStreets = new();
     private List<Village> _villages = new();
     private List<Street> _streets = new();
+    private List<StarostynDistrict> _districts = new();
 
     private int? _selectedDistrictId;
-    private string _streetSearch = "";
-
     private int? _selectedVillageId;
-    private string _newStreetName = "";
+    private string _streetSearch = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -142,67 +156,104 @@ else
     private async Task LoadAsync()
     {
         _loading = true;
-        _villageStreets = await Api.GetVillageStreetsAsync();
-        _villages = await Api.GetVillagesAsync();
-        _streets = await Api.GetStreetsAsync();
-        _loading = false;
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _villages = await Api.GetVillagesAsync();
+            _streets = await Api.GetStreetsAsync();
+            _villageStreets = await Api.GetVillageStreetsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Не вдалося завантажити дані. Оновіть сторінку або увійдіть знову.", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
-    private async Task AddPairAsync()
+    // ---------- фільтри ----------
+
+    // обрано округ: лише його села; не обрано: усі
+    private IEnumerable<Village> VillagesForDistrict =>
+        (_selectedDistrictId.HasValue
+            ? _villages.Where(v => v.StarostynDistrictId == _selectedDistrictId)
+            : _villages)
+        .OrderBy(v => v.Name);
+
+    private string? DistrictText(int? id) =>
+        id.HasValue ? _districts.FirstOrDefault(d => d.Id == id)?.Name : null;
+
+    private string? VillageText(int? id) =>
+        id.HasValue ? _villages.FirstOrDefault(v => v.Id == id)?.Name : null;
+
+    private void OnDistrictChanged(int? districtId)
     {
-        if (_selectedVillageId is not int selectedVillageId || string.IsNullOrWhiteSpace(_newStreetName))
-        {
-            Snackbar.Add("Оберіть громаду, округ і населений пункт та введіть назву вулиці", Severity.Warning);
-            return;
-        }
-
-        var streetName = _newStreetName.Trim();
-        var villageId = selectedVillageId;
-
-        var street = _streets.FirstOrDefault(s =>
-            string.Equals(s.Name, streetName, StringComparison.OrdinalIgnoreCase));
-
-        int streetId;
-        if (street != null)
-        {
-            streetId = street.Id;
-        }
-        else
-        {
-            var createdStreet = await Api.CreateStreetAndReturnAsync(new Street { Name = streetName });
-            if (createdStreet == null)
-            {
-                Snackbar.Add("Не вдалося створити вулицю", Severity.Error);
-                return;
-            }
-            streetId = createdStreet.Id;
-        }
-
-        var success = await Api.CreateVillageStreetAsync(new VillageStreet
-        {
-            VillageId = villageId,
-            StreetId = streetId,
-            IsActive = true
-        });
-
-        if (success)
-        {
-            Snackbar.Add("Додано", Severity.Success);
-            _selectedVillageId = null;
-            _newStreetName = "";
-            await LoadAsync();
-        }
-        else
-        {
-            Snackbar.Add("Не вдалося додати (можливо, така пара вже існує)", Severity.Error);
-        }
+        _selectedDistrictId = districtId;
+        _selectedVillageId = null;   // інший округ: інший перелік сіл
     }
 
-    private Task OnVillageSelectedAsync(int? villageId)
+    private void OnVillageChanged(int? villageId)
     {
         _selectedVillageId = villageId;
-        return Task.CompletedTask;
+
+        // округ підставляється за селом
+        if (villageId.HasValue)
+            _selectedDistrictId = _villages.FirstOrDefault(v => v.Id == villageId)?.StarostynDistrictId;
     }
+
+    private IEnumerable<VillageStreet> FilteredVillageStreets =>
+        _villageStreets.Where(item =>
+        {
+            var village = _villages.FirstOrDefault(v => v.Id == item.VillageId);
+            if (village is null)
+                return false;
+
+            if (_selectedDistrictId.HasValue && village.StarostynDistrictId != _selectedDistrictId)
+                return false;
+
+            if (_selectedVillageId.HasValue && item.VillageId != _selectedVillageId)
+                return false;
+
+            if (!string.IsNullOrWhiteSpace(_streetSearch) &&
+                !(item.StreetName ?? "").Contains(_streetSearch.Trim(), StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            return true;
+        });
+
+    // ---------- додавання ----------
+
+    private async Task OpenAddDialogAsync()
+    {
+        var parameters = new DialogParameters<VillageStreetAddDialog>
+        {
+            { x => x.Districts, _districts },
+            { x => x.Villages, _villages },
+            { x => x.Streets, _streets },
+            { x => x.ExistingPairs, _villageStreets },
+            { x => x.DefaultDistrictId, _selectedDistrictId }
+        };
+
+        var options = new DialogOptions
+        {
+            CloseOnEscapeKey = true,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true
+        };
+
+        var dialog = await DialogService.ShowAsync<VillageStreetAddDialog>("Додавання вулиці", parameters, options);
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: bool ok } && ok)
+        {
+            Snackbar.Add("Вулицю успішно додано", Severity.Success);
+            await LoadAsync();
+        }
+    }
+
+    // ---------- документи ----------
 
     private async Task ReplaceDocumentAsync(VillageStreet item, IBrowserFile file)
     {
@@ -254,12 +305,19 @@ else
         return "application/octet-stream";
     }
 
+    private static string GuessExtension(string contentType) => contentType switch
+    {
+        "application/pdf" => ".pdf",
+        "image/jpeg" => ".jpg",
+        "image/png" => ".png",
+        _ => ".bin"
+    };
+
+    // ---------- перейменування ----------
+
     private async Task OpenRenameDialog(VillageStreet item)
     {
-        var parameters = new DialogParameters<RenameStreetDialog>
-    {
-        { x => x.Item, item }
-    };
+        var parameters = new DialogParameters<RenameStreetDialog> { { x => x.Item, item } };
 
         var dialog = await DialogService.ShowAsync<RenameStreetDialog>("Перейменувати вулицю", parameters);
         var result = await dialog.Result;
@@ -272,83 +330,6 @@ else
         else if (result is { Canceled: false })
         {
             Snackbar.Add("Не вдалося зберегти зміни", Severity.Error);
-        }
-    }
-
-    private static string GuessExtension(string contentType) => contentType switch
-    {
-        "application/pdf" => ".pdf",
-        "image/jpeg" => ".jpg",
-        "image/png" => ".png",
-        _ => ".bin"
-    };
-
-    private IEnumerable<VillageStreet> FilteredVillageStreets =>
-    _villageStreets.Where(item =>
-    {
-        var village = _villages.FirstOrDefault(v => v.Id == item.VillageId);
-
-        if (village is null)
-            return false;
-
-        // Фільтр за старостинським округом
-        if (_selectedDistrictId.HasValue)
-        {
-            if (_selectedDistrictId == -1)
-            {
-                if (village.StarostynDistrictId is not null)
-                    return false;
-            }
-            else if (village.StarostynDistrictId != _selectedDistrictId)
-            {
-                return false;
-            }
-        }
-
-        // Фільтр за населеним пунктом
-        if (_selectedVillageId.HasValue &&
-            item.VillageId != _selectedVillageId)
-            return false;
-
-        // Пошук за назвою вулиці
-        if (!string.IsNullOrWhiteSpace(_streetSearch) &&
-            !(item.StreetName ?? "").Contains(
-                _streetSearch.Trim(),
-                StringComparison.OrdinalIgnoreCase))
-            return false;
-
-        return true;
-    });
-
-    private async Task OpenAddDialogAsync()
-    {
-        var parameters = new DialogParameters<VillageStreetAddDialog>
-    {
-        { x => x.Districts, await Api.GetStarostynDistrictsAsync() },
-        { x => x.Villages, _villages },
-        { x => x.Streets, _streets },
-        { x => x.ExistingPairs, _villageStreets },
-        { x => x.DefaultDistrictId, _selectedDistrictId }
-    };
-
-        var options = new DialogOptions
-        {
-            CloseOnEscapeKey = true,
-            MaxWidth = MaxWidth.Small,
-            FullWidth = true
-        };
-
-        var dialog = await DialogService.ShowAsync<VillageStreetAddDialog>(
-            "Додавання вулиці",
-            parameters,
-            options);
-
-        var result = await dialog.Result;
-
-        if (result is { Canceled: false })
-        {
-            Snackbar.Add("Вулицю успішно додано", Severity.Success);
-            await LoadAsync();
         }
     }
 }

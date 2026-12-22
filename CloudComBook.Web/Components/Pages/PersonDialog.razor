@@ -4,6 +4,7 @@
 @using MudBlazor
 @inject ApiService Api
 @inject IDialogService DialogService
+@inject ISnackbar Snackbar
 
 <MudDialog>
     <DialogContent>
@@ -40,7 +41,7 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
-                    <MudDatePicker @bind-Date="_dateOfBirth" Label="Дата народження" DateFormat="dd.MM.yyyy" Editable="true"/>
+                    <MudDatePicker @bind-Date="_dateOfBirth" Label="Дата народження" DateFormat="dd.MM.yyyy" Editable="true" />
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
@@ -50,22 +51,46 @@
                     </MudSelect>
                 </MudItem>
 
+                @* ---------- адреса: округ → населений пункт → вулиця → будинок ---------- *@
+
                 <MudItem xs="12" sm="4">
-                    <VillageCascadePicker SelectedVillageId="_villageId"
-                                          SelectedVillageIdChanged="OnVillageChangedAsync"
-                                          Required="true" />
+                    <MudSelect T="int?" Label="Старостинський округ"
+                               Value="_districtId"
+                               ValueChanged="OnDistrictChanged"
+                               ToStringFunc="@DistrictText"
+                               Clearable="true">
+                        @foreach (var d in _districts)
+                        {
+                            <MudSelectItem @key="d.Id" T="int?" Value="@((int?)d.Id)">@d.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                <MudItem xs="12" sm="4">
+                    <MudSelect T="int?" Label="Населений пункт"
+                               Value="_villageId"
+                               ValueChanged="OnVillageChangedAsync"
+                               ToStringFunc="@VillageText"
+                               Required="true"
+                               RequiredError="Обов'язкове поле">
+                        @foreach (var v in VillagesForDistrict)
+                        {
+                            <MudSelectItem @key="v.Id" T="int?" Value="@((int?)v.Id)">@v.Name</MudSelectItem>
+                        }
+                    </MudSelect>
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
                     <MudSelect T="int?" Label="Вулиця"
                                Value="_streetId"
                                ValueChanged="OnStreetChangedAsync"
+                               ToStringFunc="@StreetText"
                                Disabled="_villageId == null"
                                Required="true"
                                RequiredError="Обов'язкове поле">
                         @foreach (var vs in _availableStreets)
                         {
-                            <MudSelectItem T="int?" Value="@((int?)vs.StreetId)">@vs.StreetName</MudSelectItem>
+                            <MudSelectItem @key="vs.Id" T="int?" Value="@((int?)vs.StreetId)">@vs.StreetName</MudSelectItem>
                         }
                     </MudSelect>
                 </MudItem>
@@ -105,7 +130,7 @@
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
-                    <MudDatePicker @bind-Date="_mDate" Label="Дата зміни статусу" DateFormat="dd.MM.yyyy" Editable="true"/>
+                    <MudDatePicker @bind-Date="_mDate" Label="Дата зміни статусу" DateFormat="dd.MM.yyyy" Editable="true" />
                 </MudItem>
 
                 <MudItem xs="12" sm="4">
@@ -144,28 +169,57 @@
 
     private MudForm _form = default!;
 
+    private List<StarostynDistrict> _districts = new();
     private List<Village> _villages = new();
     private List<VillageStreet> _villageStreets = new();
     private List<VillageStreet> _availableStreets = new();
     private List<House> _availableHouses = new();
 
+    private int? _districtId;
     private int? _villageId;
     private int? _streetId;
+
     private DateTime? _dateOfBirth
     {
         get => Item.DateOfBirth;
         set => Item.DateOfBirth = value;
     }
+
     private DateTime? _mDate
     {
         get => Item.MDate;
         set => Item.MDate = value;
     }
 
+    // обрано округ: лише його села; не обрано: усі (щоб села без округу лишалися доступними)
+    private IEnumerable<Village> VillagesForDistrict =>
+        (_districtId.HasValue
+            ? _villages.Where(v => v.StarostynDistrictId == _districtId)
+            : _villages)
+        .OrderBy(v => v.Name);
+
+    private string? DistrictText(int? id) =>
+        id.HasValue ? _districts.FirstOrDefault(d => d.Id == id)?.Name : null;
+
+    private string? VillageText(int? id) =>
+        id.HasValue ? _villages.FirstOrDefault(v => v.Id == id)?.Name : null;
+
+    private string? StreetText(int? id) =>
+        id.HasValue ? _availableStreets.FirstOrDefault(s => s.StreetId == id)?.StreetName : null;
+
     protected override async Task OnInitializedAsync()
     {
-        _villages = await Api.GetVillagesAsync();
-        _villageStreets = await Api.GetVillageStreetsAsync();
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _villages = await Api.GetVillagesAsync();
+            _villageStreets = await Api.GetVillageStreetsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Не вдалося завантажити довідники. Оновіть сторінку або увійдіть знову.", Severity.Error);
+            return;
+        }
 
         if (Item.VillageStreetId is int vsId)
         {
@@ -174,14 +228,30 @@
             {
                 _villageId = vs.VillageId;
                 _streetId = vs.StreetId;
-                _availableStreets = _villageStreets.Where(x => x.VillageId == vs.VillageId && x.IsActive).ToList();
-                var houses = await Api.GetHousesByVillageStreetIdAsync(vsId);
-                _availableHouses = houses
-                    .OrderBy(h => GetHouseNumberSortKey(h.NumbOfHouse))
-                    .ThenBy(h => h.NumbOfHouse, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
+                _districtId = _villages.FirstOrDefault(v => v.Id == vs.VillageId)?.StarostynDistrictId;
+
+                _availableStreets = _villageStreets
+                    .Where(x => x.VillageId == vs.VillageId && x.IsActive).ToList();
+                _availableHouses = SortHouses(await Api.GetHousesByVillageStreetIdAsync(vsId));
             }
         }
+    }
+
+    private void OnDistrictChanged(int? districtId)
+    {
+        _districtId = districtId;
+        ResetAddressFromVillage();
+    }
+
+    private void ResetAddressFromVillage()
+    {
+        // інший округ: інший перелік сіл, тож село, вулиця й будинок скидаються
+        _villageId = null;
+        _streetId = null;
+        _availableStreets = new List<VillageStreet>();
+        _availableHouses = new List<House>();
+        Item.VillageStreetId = null;
+        Item.NumbOfHouse = null;
     }
 
     private Task OnVillageChangedAsync(int? villageId)
@@ -192,9 +262,17 @@
         Item.NumbOfHouse = null;
         _availableHouses = new List<House>();
 
-        _availableStreets = villageId == null
-            ? new List<VillageStreet>()
-            : _villageStreets.Where(vs => vs.VillageId == villageId && vs.IsActive).ToList();
+        if (villageId.HasValue)
+        {
+            // округ підставляється за селом
+            _districtId = _villages.FirstOrDefault(v => v.Id == villageId)?.StarostynDistrictId;
+            _availableStreets = _villageStreets
+                .Where(vs => vs.VillageId == villageId && vs.IsActive).ToList();
+        }
+        else
+        {
+            _availableStreets = new List<VillageStreet>();
+        }
 
         return Task.CompletedTask;
     }
@@ -207,12 +285,20 @@
         var vs = _availableStreets.FirstOrDefault(x => x.StreetId == streetId);
         Item.VillageStreetId = vs?.Id;
 
-        var houses = await Api.GetHousesByVillageStreetIdAsync(vs.Id);
-        _availableHouses = houses
+        if (vs == null)
+        {
+            _availableHouses = new List<House>();
+            return;
+        }
+
+        _availableHouses = SortHouses(await Api.GetHousesByVillageStreetIdAsync(vs.Id));
+    }
+
+    private static List<House> SortHouses(IEnumerable<House> houses) =>
+        houses
             .OrderBy(h => GetHouseNumberSortKey(h.NumbOfHouse))
             .ThenBy(h => h.NumbOfHouse, StringComparer.OrdinalIgnoreCase)
             .ToList();
-    }
 
     private async Task SaveAsync()
     {

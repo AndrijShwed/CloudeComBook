@@ -69,13 +69,50 @@
                                   Variant="Variant.Outlined" Margin="Margin.Dense" Size="Size.Small" />
                 </MudItem>
 
-                <MudItem xs="12" sm="6" md="2">
-                    <VillageCascadePicker SelectedDistrictId="_filter.StarostynDistrictId"
-                                          SelectedDistrictIdChanged="OnDistrictFilterChanged"
-                                          SelectedVillageId="SelectedVillageId"
-                                          SelectedVillageIdChanged="OnVillageFilterChanged"
-                                          Clearable="true"
-                                          Dense="true" />
+                @* Старостинський округ *@
+                <MudItem xs="12" sm="6" md="3">
+                    <MudSelect T="int?"
+                               Label="Старостинський округ"
+                               Value="_filter.StarostynDistrictId"
+                               ValueChanged="OnDistrictChanged"
+                               ToStringFunc="@DistrictText"
+                               Clearable="true"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Dense="true">
+
+                        @foreach (var d in _districts.OrderBy(d => d.Name))
+                        {
+                            <MudSelectItem @key="d.Id"
+                                           T="int?"
+                                           Value="@((int?)d.Id)">
+                                @d.Name
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                @* Населений пункт *@
+                <MudItem xs="12" sm="6" md="3">
+                    <MudSelect T="int?"
+                               Label="Населений пункт"
+                               Value="SelectedVillageId"
+                               ValueChanged="OnVillageChanged"
+                               ToStringFunc="@VillageText"
+                               Clearable="true"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Dense="true">
+
+                        @foreach (var v in VillagesForDistrict)
+                        {
+                            <MudSelectItem @key="v.Id"
+                                           T="int?"
+                                           Value="@((int?)v.Id)">
+                                @v.Name
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
                 </MudItem>
 
             </MudGrid>
@@ -97,9 +134,14 @@
                 <MudText Typo="Typo.body2"><b>Кількість записів: @_anymals.Count</b></MudText>
                 <MudText Typo="Typo.body2"><b>@CountLabel</b></MudText>
                 <MudSpacer />
-                <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" OnClick="ClearFilter">
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           Size="Size.Small"
+                           OnClick="ClearFilter">
                     Очистити фільтри
                 </MudButton>
+
                 <MudButton Variant="Variant.Filled"
                            Color="Color.Primary"
                            Disabled="@(!HasAnyAnimalSelected)"
@@ -129,6 +171,7 @@
                 <MudTh>Бджолосім'ї</MudTh>
                 <MudTh>Дії</MudTh>
             </HeaderContent>
+
             <RowTemplate>
                 <MudTd>@context.LastName</MudTd>
                 <MudTd>@context.Name</MudTd>
@@ -142,18 +185,22 @@
                 <MudTd>@context.Birds</MudTd>
                 <MudTd>@context.Rabbits</MudTd>
                 <MudTd>@context.Beeses</MudTd>
+
                 <MudTd>
                     <AuthorizeView Roles="user,admin" Context="editContext">
                         <Authorized>
                             <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                           Color="Color.Primary" Size="Size.Small"
+                                           Color="Color.Primary"
+                                           Size="Size.Small"
                                            OnClick="@(() => OpenAnymalDialog(context))" />
                         </Authorized>
                     </AuthorizeView>
+
                     <AuthorizeView Roles="admin" Context="deleteContext">
                         <Authorized>
                             <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                           Color="Color.Error" Size="Size.Small"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
                                            OnClick="@(() => DeleteAnymalAsync(context))" />
                         </Authorized>
                     </AuthorizeView>
@@ -168,6 +215,11 @@
     private AnymalFilter _filter = new();
     private List<Anymal> _anymals = new();
 
+    private List<Village> _villages = new();
+    private List<StarostynDistrict> _districts = new();
+
+    private bool _loading;
+
     private static readonly (string Key, string Label)[] _types =
     {
         ("covs", "Корови"),
@@ -180,23 +232,78 @@
         ("beeses", "Бджолосім'ї")
     };
 
-    private string? _animalType;      // вибраний у фільтрі
-    private string? _searchedType;    // з яким видом виконано останній пошук
+    private string? _animalType;
+    private string? _searchedType;
 
     private bool HasAnyAnimalSelected =>
-    _filter.HasCovs ||
-    _filter.HasHorses ||
-    _filter.HasPigs ||
-    _filter.HasSheeps ||
-    _filter.HasGoats ||
-    _filter.HasBirds ||
-    _filter.HasRabbits ||
-    _filter.HasBeeses;
+        _filter.HasCovs ||
+        _filter.HasHorses ||
+        _filter.HasPigs ||
+        _filter.HasSheeps ||
+        _filter.HasGoats ||
+        _filter.HasBirds ||
+        _filter.HasRabbits ||
+        _filter.HasBeeses;
+
+    // ---------- Вибір округу та населеного пункту ----------
+
+    private int? SelectedVillageId =>
+        _villages.FirstOrDefault(v => v.Name == _filter.Village)?.Id;
+
+    private IEnumerable<Village> VillagesForDistrict =>
+        (_filter.StarostynDistrictId.HasValue
+            ? _villages.Where(v => v.StarostynDistrictId == _filter.StarostynDistrictId)
+            : _villages)
+        .OrderBy(v => v.Name);
+
+    private string? DistrictText(int? id) =>
+        id.HasValue
+            ? _districts.FirstOrDefault(d => d.Id == id)?.Name
+            : null;
+
+    private string? VillageText(int? id) =>
+        id.HasValue
+            ? _villages.FirstOrDefault(v => v.Id == id)?.Name
+            : null;
+
+    private void OnDistrictChanged(int? districtId)
+    {
+        _filter.StarostynDistrictId = districtId;
+        _filter.Village = null;
+    }
+
+    private void OnVillageChanged(int? villageId)
+    {
+        var village = _villages.FirstOrDefault(v => v.Id == villageId);
+
+        _filter.Village = village?.Name;
+
+        if (villageId.HasValue && village is not null)
+            _filter.StarostynDistrictId = village.StarostynDistrictId;
+    }
+
+    // ---------- Завантаження ----------
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _villages = await Api.GetVillagesAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Не вдалося завантажити округи та населені пункти.", Severity.Error);
+        }
+    }
+
+    // ---------- Види тварин ----------
 
     private void SetType(string key, bool isChecked)
     {
-        // клік по вибраному знімає вибір, клік по іншому замінює його
-        _animalType = isChecked ? key : (_animalType == key ? null : _animalType);
+        _animalType = isChecked
+            ? key
+            : (_animalType == key ? null : _animalType);
 
         _filter.HasCovs = _animalType == "covs";
         _filter.HasHorses = _animalType == "horses";
@@ -207,6 +314,8 @@
         _filter.HasRabbits = _animalType == "rabbits";
         _filter.HasBeeses = _animalType == "beeses";
     }
+
+    // ---------- Підрахунок ----------
 
     private int TotalAmount => _searchedType switch
     {
@@ -224,43 +333,54 @@
     private string CountLabel => _searchedType == null
         ? $"Кількість записів: {_anymals.Count}"
         : $"Кількість ({_types.First(t => t.Key == _searchedType).Label.ToLower()}): {TotalAmount}";
-    private List<Village> _villages = new();
-    private bool _loading;
-    private int? SelectedVillageId => _villages.FirstOrDefault(v => v.Name == _filter.Village)?.Id;
 
-    protected override async Task OnInitializedAsync()
-    {
-        _villages = await Api.GetVillagesAsync();
-    }
-
-    private void OnVillageFilterChanged(int? villageId) =>
-        _filter.Village = _villages.FirstOrDefault(v => v.Id == villageId)?.Name;
+    // ---------- Пошук ----------
 
     private async Task LoadAnymalsAsync(bool showWarning = true)
     {
         if (!HasAnyAnimalSelected)
         {
             _anymals = new();
+
             if (showWarning)
                 Snackbar.Add("Оберіть хоча б один вид тварин.", Severity.Warning);
+
             return;
         }
 
         _loading = true;
-        _anymals = await Api.GetAnymalsAsync(_filter);
-        _searchedType = _animalType;
-        _loading = false;
+
+        try
+        {
+            _anymals = await Api.GetAnymalsAsync(_filter);
+            _searchedType = _animalType;
+        }
+        catch (HttpRequestException ex)
+        {
+            Snackbar.Add($"Помилка завантаження тварин: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
+
+    // ---------- Очищення ----------
 
     private void ClearFilter()
     {
         _filter = new AnymalFilter();
         _animalType = null;
+        _searchedType = null;
+        _anymals.Clear();
     }
+
+    // ---------- Додавання та редагування ----------
 
     private async Task OpenAnymalDialog(Anymal? item)
     {
         var isNew = item == null;
+
         var model = item == null
             ? new Anymal()
             : new Anymal
@@ -281,11 +401,23 @@
                 Beeses = item.Beeses
             };
 
-        var parameters = new DialogParameters<AnymalDialog> { { x => x.Item, model } };
-        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var parameters = new DialogParameters<AnymalDialog>
+        {
+            { x => x.Item, model }
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Medium,
+            FullWidth = true,
+            CloseButton = true
+        };
 
         var dialog = await DialogService.ShowAsync<AnymalDialog>(
-            isNew ? "Додати запис" : "Редагувати запис", parameters, options);
+            isNew ? "Додати запис" : "Редагувати запис",
+            parameters,
+            options);
+
         var result = await dialog.Result;
 
         if (result is { Canceled: false } && result.Data is bool success && success)
@@ -303,16 +435,21 @@
         }
     }
 
+    // ---------- Видалення ----------
+
     private async Task DeleteAnymalAsync(Anymal item)
     {
         var confirmed = await DialogService.ShowMessageBoxAsync(
             "Підтвердження",
             $"Видалити запис {item.LastName} {item.Name}?",
-            yesText: "Видалити", cancelText: "Скасувати");
+            yesText: "Видалити",
+            cancelText: "Скасувати");
 
-        if (confirmed != true) return;
+        if (confirmed != true)
+            return;
 
         var success = await Api.DeleteAnymalAsync(item.AnymalsId);
+
         if (success)
         {
             Snackbar.Add("Видалено", Severity.Success);
@@ -324,17 +461,17 @@
         }
     }
 
+    // ---------- Статистика ----------
+
     private async Task OpenStatisticsDialog()
     {
-        var options = new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true, CloseButton = true };
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Large,
+            FullWidth = true,
+            CloseButton = true
+        };
+
         await DialogService.ShowAsync<AnymalStatisticsDialog>("Статистика", options);
     }
-
-    private Task OnDistrictFilterChanged(int? districtId)
-    {
-        _filter.StarostynDistrictId = districtId;
-        _filter.Village = null;
-        return Task.CompletedTask;
-    }
-
 }
