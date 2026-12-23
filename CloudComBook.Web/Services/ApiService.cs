@@ -715,4 +715,11 @@ public class ApiService
     public async Task<Dictionary<string, int>> GetPopulationNowAsync() =>
         await _http.GetFromJsonAsync<Dictionary<string, int>>("api/People/population-by-village")
         ?? new Dictionary<string, int>();
+
+    public async Task<DashboardStatistics> GetDashboardStatisticsAsync()
+    {
+        return await _http.GetFromJsonAsync<DashboardStatistics>(
+            "api/Dashboard/statistics")
+            ?? new DashboardStatistics();
+    }
 }

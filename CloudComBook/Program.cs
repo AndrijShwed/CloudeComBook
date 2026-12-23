@@ -35,6 +35,7 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod();
     });
 });
+builder.Services.AddScoped<IDashboardRepository, DashboardRepository>();
 
 // ---- JWT Authentication ----
 var jwtSection = builder.Configuration.GetSection(JwtOptions.SectionName);
