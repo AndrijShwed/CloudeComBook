@@ -287,7 +287,7 @@
 
             <div class="home-stat-value">
                 <strong>
-                    @(_loading ? "..." : _statistics?.PeopleCount.ToString("N0") ?? "—")
+                    @(_loading ? "..." : @_statistics.PeopleCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) ?? "—")
                 </strong>
                 <span>мешканців</span>
             </div>
