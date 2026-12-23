@@ -77,6 +77,7 @@ public class EnterpriseRepository : IEnterpriseRepository
     public async Task<IEnumerable<Enterprise>> SearchAsync(
         string? name = null,
         string? owner = null,
+        int? starostynDistrictId = null,
         int? villageId = null,
         int? streetId = null,
         string? houseNumber = null)
@@ -90,8 +91,19 @@ public class EnterpriseRepository : IEnterpriseRepository
                 AND (@villageId IS NULL OR vs.villageId = @villageId)
                 AND (@streetId IS NULL OR vs.streetId = @streetId)
                 AND (@houseNumber IS NULL OR e.housenumber = @houseNumber)
+                
+                AND (
+            @starostynDistrictId IS NULL
+            OR EXISTS (
+                SELECT 1
+                FROM villagestreet vs_d
+                JOIN villages v_d ON v_d.id = vs_d.villageId
+                WHERE vs_d.id = e.villagestreetId
+                  AND v_d.starostyn_district_Id = @starostynDistrictId
+                        )
+                    )
               ORDER BY e.name",
-            new { communityId = _user.CommunityId, name, owner, villageId, streetId, houseNumber });
+            new { communityId = _user.CommunityId, name, owner, starostynDistrictId, villageId, streetId, houseNumber });
     }
 
     public async Task<int> CreateAsync(Enterprise enterprise)

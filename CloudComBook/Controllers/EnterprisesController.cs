@@ -42,10 +42,11 @@ public class EnterprisesController : ControllerBase
     public async Task<IActionResult> Search(
         [FromQuery] string? name = null,
         [FromQuery] string? owner = null,
+         [FromQuery] int? starostynDistrictId = null,
         [FromQuery] int? villageId = null,
         [FromQuery] int? streetId = null,
         [FromQuery] string? houseNumber = null) =>
-        Ok(await _repo.SearchAsync(name, owner, villageId, streetId, houseNumber));
+        Ok(await _repo.SearchAsync(name, owner, starostynDistrictId, villageId, streetId, houseNumber));
 
     [HttpGet("exists")]
     public async Task<IActionResult> Exists(

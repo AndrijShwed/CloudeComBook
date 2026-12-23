@@ -1,4 +1,5 @@
-﻿@page "/enterprises"
+﻿```razor
+@page "/enterprises"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
 @using CloudComBook.Shared.Models
@@ -16,6 +17,7 @@
 
 <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Class="mb-2">
     <MudText Typo="Typo.h6">Підприємства</MudText>
+
     <AuthorizeView Roles="user,admin" Context="addContext">
         <Authorized>
             <MudButton Variant="Variant.Filled"
@@ -40,7 +42,9 @@
                     <MudTextField @bind-Value="_filter.Name"
                                   Immediate="true"
                                   Label="Назва"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" Size="Size.Small" />
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Size="Size.Small" />
                 </MudItem>
 
                 <MudItem xs="12" sm="6" md="3">
@@ -48,38 +52,108 @@
                                   Immediate="true"
                                   ValueChanged="@((string? v) => _filter.Owner = TextHelper.CapitalizeWords(v))"
                                   Label="Власник / керівник"
-                                  Variant="Variant.Outlined" Margin="Margin.Dense" Size="Size.Small" />
+                                  Variant="Variant.Outlined"
+                                  Margin="Margin.Dense"
+                                  Size="Size.Small" />
                 </MudItem>
 
-                <MudItem xs="12" sm="6" md="2">
-                    <VillageCascadePicker SelectedVillageId="_filter.VillageId"
-                                          SelectedVillageIdChanged="OnVillageChanged"
-                                          Clearable="true" Dense="true" />
+                <MudItem xs="12" sm="6" md="4">
+                    <MudSelect T="int?"
+                               Label="Старостинський округ"
+                               Value="_districtId"
+                               ValueChanged="OnDistrictChanged"
+                               Variant="Variant.Outlined"
+                               Clearable="true"
+                               Margin="Margin.Dense"
+                               Dense="true">
+
+                        @foreach (var district in _districts)
+                        {
+                            <MudSelectItem T="int?" Value="@((int?)district.Id)">
+                                @district.Name
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
                 </MudItem>
 
+                @* Населений пункт *@
+                <MudItem xs="12" sm="6" md="3">
+                    <MudSelect T="int?"
+                               Label="Населений пункт"
+                               Value="SelectedVillageId"
+                               ValueChanged="OnVillageChanged"
+                               ToStringFunc="@VillageText"
+                               Clearable="true"
+                               Variant="Variant.Outlined"
+                               Margin="Margin.Dense"
+                               Dense="true">
+
+                        @foreach (var v in VillagesForDistrict)
+                        {
+                            <MudSelectItem @key="v.Id"
+                                           T="int?"
+                                           Value="@((int?)v.Id)">
+                                @v.Name
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                @* <MudItem xs="12" sm="6" md="2">
+                    <MudSelect T="int?"
+                               Label="Населений пункт"
+                               Value="_filter.VillageId"
+                               ValueChanged="OnVillageChanged"
+                               Variant="Variant.Outlined"
+                               Clearable="true"
+                               Disabled="_districtId == null && _villages.Count == 0"
+                               Margin="Margin.Dense"
+                               Dense="true">
+
+                        @foreach (var village in VillagesForDistrict)
+                        {
+                            <MudSelectItem T="int?" Value="@((int?)village.Id)">
+                                @village.Name
+                            </MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem> *@
+
                 <MudItem xs="12" sm="6" md="2">
-                    <MudSelect T="int?" Label="Вулиця"
+                    <MudSelect T="int?"
+                               Label="Вулиця"
                                Value="_filter.StreetId"
                                ValueChanged="OnStreetChangedAsync"
-                               Variant="Variant.Outlined" Clearable="true"
+                               Variant="Variant.Outlined"
+                               Clearable="true"
                                Disabled="_filter.VillageId == null"
-                               Margin="Margin.Dense" Dense="true">
+                               Margin="Margin.Dense"
+                               Dense="true">
+
                         @foreach (var vs in _availableStreets)
                         {
-                            <MudSelectItem T="int?" Value="@((int?)vs.StreetId)">@vs.StreetName</MudSelectItem>
+                            <MudSelectItem T="int?" Value="@((int?)vs.StreetId)">
+                                @vs.StreetName
+                            </MudSelectItem>
                         }
                     </MudSelect>
                 </MudItem>
 
                 <MudItem xs="12" sm="6" md="2">
-                    <MudSelect T="string" Label="Будинок"
+                    <MudSelect T="string"
+                               Label="Будинок"
                                @bind-Value="_filter.HouseNumber"
-                               Variant="Variant.Outlined" Clearable="true"
+                               Variant="Variant.Outlined"
+                               Clearable="true"
                                Disabled="_selectedVillageStreetId == null"
-                               Margin="Margin.Dense" Dense="true">
+                               Margin="Margin.Dense"
+                               Dense="true">
+
                         @foreach (var h in _availableHouses)
                         {
-                            <MudSelectItem T="string" Value="@h.NumbOfHouse">@h.NumbOfHouse</MudSelectItem>
+                            <MudSelectItem T="string" Value="@h.NumbOfHouse">
+                                @h.NumbOfHouse
+                            </MudSelectItem>
                         }
                     </MudSelect>
                 </MudItem>
@@ -87,12 +161,24 @@
             </MudGrid>
 
             <MudStack Row="true" AlignItems="AlignItems.Center" Class="mt-2" Spacing="2">
-                <MudText Typo="Typo.body2"><b>Кількість записів: @_enterprises.Count</b></MudText>
+                <MudText Typo="Typo.body2">
+                    <b>Кількість записів: @_enterprises.Count</b>
+                </MudText>
+
                 <MudSpacer />
-                <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" OnClick="ClearFilter">
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           Size="Size.Small"
+                           OnClick="ClearFilter">
                     Очистити фільтри
                 </MudButton>
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" OnClick="LoadEnterprisesAsync">
+
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           OnClick="SearchAsync"
+                           Disabled="_loading">
                     Пошук
                 </MudButton>
             </MudStack>
@@ -101,8 +187,14 @@
     </MudExpansionPanels>
 
     <MudPaper Class="pa-2">
-        <MudTable Items="_enterprises" Hover="true" Dense="true" FixedHeader="true"
-                  Height="calc(100vh - 310px)" Striped="true" Loading="_loading">
+        <MudTable Items="_enterprises"
+                  Hover="true"
+                  Dense="true"
+                  FixedHeader="true"
+                  Height="calc(100vh - 310px)"
+                  Striped="true"
+                  Loading="_loading">
+
             <HeaderContent>
                 <MudTh>Назва</MudTh>
                 <MudTh>Власник / керівник</MudTh>
@@ -112,6 +204,7 @@
                 <MudTh>Будинок</MudTh>
                 <MudTh>Дії</MudTh>
             </HeaderContent>
+
             <RowTemplate>
                 <MudTd>@context.Name</MudTd>
                 <MudTd>@context.Owner</MudTd>
@@ -119,23 +212,28 @@
                 <MudTd>@context.VillageName</MudTd>
                 <MudTd>@context.StreetName</MudTd>
                 <MudTd>@context.HouseNumber</MudTd>
+
                 <MudTd>
                     <AuthorizeView Roles="user,admin" Context="editContext">
                         <Authorized>
                             <MudIconButton Icon="@Icons.Material.Filled.Edit"
-                                           Color="Color.Primary" Size="Size.Small"
+                                           Color="Color.Primary"
+                                           Size="Size.Small"
                                            OnClick="@(() => OpenEnterpriseDialog(context))" />
                         </Authorized>
                     </AuthorizeView>
+
                     <AuthorizeView Roles="admin" Context="deleteContext">
                         <Authorized>
                             <MudIconButton Icon="@Icons.Material.Filled.Delete"
-                                           Color="Color.Error" Size="Size.Small"
+                                           Color="Color.Error"
+                                           Size="Size.Small"
                                            OnClick="@(() => DeleteEnterpriseAsync(context))" />
                         </Authorized>
                     </AuthorizeView>
                 </MudTd>
             </RowTemplate>
+
         </MudTable>
     </MudPaper>
 
@@ -143,38 +241,133 @@
 
 @code {
     private EnterpriseFilter _filter = new();
+
     private List<Enterprise> _enterprises = new();
+
+    private List<StarostynDistrict> _districts = new();
     private List<Village> _villages = new();
     private List<VillageStreet> _villageStreets = new();
+
     private List<VillageStreet> _availableStreets = new();
     private List<House> _availableHouses = new();
+
+    private int? _districtId;
     private int? _selectedVillageStreetId;
+
     private bool _loading;
+
+    private int? SelectedVillageId =>
+       _villages.FirstOrDefault(v => v.Id == _filter.VillageId)?.Id;
+
+    private IEnumerable<Village> VillagesForDistrict =>
+        _districtId == null
+            ? _villages
+            : _villages.Where(v => v.StarostynDistrictId == _districtId);
+    
+    private string? VillageText(int? id) =>
+       id.HasValue
+           ? _villages.FirstOrDefault(v => v.Id == id)?.Name
+           : null;
+
+    private bool HasSearchFilters =>
+        !string.IsNullOrWhiteSpace(_filter.Name) ||
+        !string.IsNullOrWhiteSpace(_filter.Owner) ||
+        _filter.VillageId.HasValue ||
+        _filter.StarostynDistrictId.HasValue ||
+        _filter.StreetId.HasValue ||
+        !string.IsNullOrWhiteSpace(_filter.HouseNumber);
 
     protected override async Task OnInitializedAsync()
     {
+        _districts = await Api.GetStarostynDistrictsAsync();
         _villages = await Api.GetVillagesAsync();
         _villageStreets = await Api.GetVillageStreetsAsync();
     }
 
+    private async Task SearchAsync()
+    {
+        if (_loading)
+            return;
+
+        if (!HasSearchFilters)
+        {
+            _enterprises.Clear();
+            Snackbar.Add("Введіть хоча б один параметр пошуку.", Severity.Warning);
+            return;
+        }
+
+        await LoadEnterprisesAsync();
+    }
+
     private async Task LoadEnterprisesAsync()
     {
+        if (_loading)
+            return;
+
+        if (!HasSearchFilters)
+        {
+            _enterprises.Clear();
+            return;
+        }
+
         _loading = true;
-        _enterprises = await Api.GetEnterprisesAsync(_filter);
-        _loading = false;
+
+        try
+        {
+            _enterprises = await Api.GetEnterprisesAsync(_filter);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Помилка завантаження підприємств: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private void OnDistrictChanged(int? districtId)
+    {
+        _districtId = districtId;
+
+        _filter.VillageId = null;
+        _filter.StreetId = null;
+        _filter.HouseNumber = null;
+
+        _filter.StarostynDistrictId = districtId;
+
+        _selectedVillageStreetId = null;
+        _availableStreets.Clear();
+        _availableHouses.Clear();
     }
 
     private void OnVillageChanged(int? villageId)
     {
         _filter.VillageId = villageId;
+
         _filter.StreetId = null;
         _filter.HouseNumber = null;
+
         _selectedVillageStreetId = null;
-        _availableHouses = new List<House>();
+        _availableHouses.Clear();
+
+        var village = _villages.FirstOrDefault(v => v.Id == villageId);
+
+        if (village != null)
+        {
+            _districtId = village.StarostynDistrictId;
+            _filter.StarostynDistrictId = village.StarostynDistrictId;
+        }
+        else
+        {
+            _filter.StarostynDistrictId = _districtId;
+        }
 
         _availableStreets = villageId == null
             ? new List<VillageStreet>()
-            : _villageStreets.Where(vs => vs.VillageId == villageId && vs.IsActive).ToList();
+            : _villageStreets
+                .Where(vs => vs.VillageId == villageId && vs.IsActive)
+                .ToList();
     }
 
     private async Task OnStreetChangedAsync(int? streetId)
@@ -183,6 +376,7 @@
         _filter.HouseNumber = null;
 
         var vs = _availableStreets.FirstOrDefault(x => x.StreetId == streetId);
+
         _selectedVillageStreetId = vs?.Id;
 
         _availableHouses = vs == null
@@ -199,20 +393,29 @@
             return int.MaxValue;
 
         var digits = new string(numb.TakeWhile(char.IsDigit).ToArray());
-        return int.TryParse(digits, out var n) ? n : int.MaxValue;
+
+        return int.TryParse(digits, out var n)
+            ? n
+            : int.MaxValue;
     }
 
     private void ClearFilter()
     {
         _filter = new EnterpriseFilter();
+
+        _districtId = null;
         _selectedVillageStreetId = null;
-        _availableStreets = new List<VillageStreet>();
-        _availableHouses = new List<House>();
+
+        _availableStreets.Clear();
+        _availableHouses.Clear();
+
+        _enterprises.Clear();
     }
 
     private async Task OpenEnterpriseDialog(Enterprise? item)
     {
         var isNew = item == null;
+
         var model = item == null
             ? new Enterprise()
             : new Enterprise
@@ -225,11 +428,23 @@
                 HouseNumber = item.HouseNumber
             };
 
-        var parameters = new DialogParameters<EnterpriseDialog> { { x => x.Item, model } };
-        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        var parameters = new DialogParameters<EnterpriseDialog>
+        {
+            { x => x.Item, model }
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Medium,
+            FullWidth = true,
+            CloseButton = true
+        };
 
         var dialog = await DialogService.ShowAsync<EnterpriseDialog>(
-            isNew ? "Додати підприємство" : "Редагувати підприємство", parameters, options);
+            isNew ? "Додати підприємство" : "Редагувати підприємство",
+            parameters,
+            options);
+
         var result = await dialog.Result;
 
         if (result is { Canceled: false } && result.Data is bool success && success)
@@ -237,9 +452,13 @@
             Snackbar.Add("Збережено", Severity.Success);
 
             if (isNew)
-                ClearFilter();
-            else
+            {
+                _enterprises.Clear();
+            }
+            else if (HasSearchFilters)
+            {
                 await LoadEnterprisesAsync();
+            }
         }
         else if (result is { Canceled: false })
         {
@@ -252,15 +471,22 @@
         var confirmed = await DialogService.ShowMessageBoxAsync(
             "Підтвердження",
             $"Видалити підприємство \"{item.Name}\"?",
-            yesText: "Видалити", cancelText: "Скасувати");
+            yesText: "Видалити",
+            cancelText: "Скасувати");
 
-        if (confirmed != true) return;
+        if (confirmed != true)
+            return;
 
         var success = await Api.DeleteEnterpriseAsync(item.Id);
+
         if (success)
         {
             Snackbar.Add("Видалено", Severity.Success);
-            await LoadEnterprisesAsync();
+
+            if (HasSearchFilters)
+                await LoadEnterprisesAsync();
+            else
+                _enterprises.Clear();
         }
         else
         {
@@ -268,3 +494,4 @@
         }
     }
 }
+```

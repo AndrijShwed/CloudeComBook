@@ -14,6 +14,7 @@ namespace CloudComBook.API.Repositories.Interfaces
         Task<IEnumerable<Enterprise>> SearchAsync(
             string? name = null,
             string? owner = null,
+            int? starostynDistrictId = null,
             int? villageId = null,
             int? streetId = null,
             string? houseNumber = null);
