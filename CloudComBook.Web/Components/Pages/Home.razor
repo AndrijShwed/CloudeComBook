@@ -282,12 +282,12 @@
 
         <article class="home-stat">
             <MudText Typo="Typo.body2">
-                Жителі в реєстрі
+                Жителі в реєстрі громади
             </MudText>
 
             <div class="home-stat-value">
                 <strong>
-                    @(_loading ? "..." : @_statistics.PeopleCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) ?? "—")
+                    @(_loading ? "..." : @_statistics?.PeopleCount.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("uk-UA")) ?? "—")
                 </strong>
                 <span>мешканців</span>
             </div>
@@ -295,7 +295,7 @@
 
         <article class="home-stat">
             <MudText Typo="Typo.body2">
-                Будинки
+                Будинки в громаді
             </MudText>
 
             <div class="home-stat-value">
@@ -308,7 +308,7 @@
 
         <article class="home-stat">
             <MudText Typo="Typo.body2">
-                Населені пункти
+                Населені пункти громади
             </MudText>
 
             <div class="home-stat-value">
