@@ -34,6 +34,7 @@ public class PeopleController : ControllerBase
         [FromQuery] int? villageId = null,
         [FromQuery] int? streetId = null,
         [FromQuery] string? houseNumb = null,
+        [FromQuery] int? apartmentId = null,
         [FromQuery] int? ageFrom = null,
         [FromQuery] int? ageTo = null,
         [FromQuery] int? starostynDistrictId = null,
@@ -42,7 +43,8 @@ public class PeopleController : ControllerBase
         var result = await _repo.GetAllAsync(
         lastName, name, surname, sex, status,
         registr, villageId, streetId, houseNumb,
-        ageFrom, ageTo, starostynDistrictId, statusYear);
+        apartmentId,ageFrom, ageTo, starostynDistrictId,
+        statusYear);
         return Ok(result);
     }
 
@@ -86,6 +88,10 @@ public class PeopleController : ControllerBase
     {
         if (!await _guard.VillageStreetAllowedAsync(person.VillageStreetId))
             return Forbid();
+        var addressError = await _repo.ValidateAddressAsync(person);
+
+        if (addressError != null)
+            return BadRequest(new { message = addressError });
 
         person.PeopleId = await _repo.CreateAsync(person);
         await _audit.LogAsync("people", person.PeopleId, "CREATE", null, person);
@@ -96,11 +102,17 @@ public class PeopleController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] Person person)
     {
-        var old = await _repo.GetByIdAsync(id);          // чужий запис: 404
+        // чужий запис: 404
+        var old = await _repo.GetByIdAsync(id);          
         if (old == null) return NotFound();
-
+        // не можна перенести в чужу громаду
         if (!await _guard.VillageStreetAllowedAsync(person.VillageStreetId))
-            return Forbid();                              // не можна перенести в чужу громаду
+            return Forbid();
+
+        var addressError = await _repo.ValidateAddressAsync(person);
+
+        if (addressError != null)
+            return BadRequest(new { message = addressError });
 
         person.PeopleId = id;
         if (!await _repo.UpdateAsync(person)) return NotFound();

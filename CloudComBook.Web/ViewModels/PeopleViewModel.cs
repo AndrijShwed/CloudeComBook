@@ -61,13 +61,18 @@ public class PeopleViewModel : BaseViewModel
         Filter.VillageId = villageId;
         Filter.StreetId = null;
         Filter.HouseNumb = null;
+        Filter.ApartmentId = null;
+        Apartments.Clear();
         Houses = new List<House>();
+       
     }
 
     public async Task OnStreetChangedAsync(int? streetId)
     {
         Filter.StreetId = streetId;
         Filter.HouseNumb = null;
+        Filter.ApartmentId = null;
+        Apartments.Clear();
 
         var villageStreet = VillageStreets.FirstOrDefault(
             vs => vs.VillageId == Filter.VillageId && vs.StreetId == streetId && vs.IsActive);
@@ -78,6 +83,7 @@ public class PeopleViewModel : BaseViewModel
                 .OrderBy(h => GetHouseNumberSortKey(h.NumbOfHouse))
                 .ThenBy(h => h.NumbOfHouse, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+       
     }
 
     private static int GetHouseNumberSortKey(string? numb)
@@ -127,6 +133,8 @@ public class PeopleViewModel : BaseViewModel
         Filter.AgeTo = null;
         Filter.StatusYear = null;
         Filter.StarostynDistrictId = null;
+        Filter.ApartmentId = null;
+        Apartments.Clear();
 
         Houses = new List<House>();
         RegisteredYes = true;
@@ -141,7 +149,42 @@ public class PeopleViewModel : BaseViewModel
         Filter.VillageId = null;
         Filter.StreetId = null;
         Filter.HouseNumb = null;
+        Filter.ApartmentId = null;
+        Apartments.Clear();
 
         Houses = new List<House>();
+    }
+
+    public List<Apartment> Apartments { get; private set; } = new();
+
+    public bool IsApartmentBuildingSelected =>
+        Houses.Any(h =>
+            h.BuildingType == "apartment" &&
+            string.Equals(
+                h.NumbOfHouse,
+                Filter.HouseNumb,
+                StringComparison.OrdinalIgnoreCase));
+
+    public async Task OnHouseChangedAsync(string? houseNumb)
+    {
+        Filter.HouseNumb = houseNumb;
+        Filter.ApartmentId = null;
+        Apartments.Clear();
+
+        var house = Houses.FirstOrDefault(h =>
+            string.Equals(
+                h.NumbOfHouse,
+                houseNumb,
+                StringComparison.OrdinalIgnoreCase));
+
+        if (house?.BuildingType == "apartment")
+        {
+            Apartments = await _api.GetApartmentsByHouseIdAsync(house.IdHouses);
+        }
+    }
+
+    public void OnApartmentChanged(int? apartmentId)
+    {
+        Filter.ApartmentId = apartmentId;
     }
 }

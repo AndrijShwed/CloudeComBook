@@ -1,0 +1,167 @@
+﻿@using CloudComBook.Shared.Models
+@using CloudComBook.Web.Services
+@using MudBlazor
+
+@inject ApiService Api
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form">
+            <MudGrid Spacing="2">
+
+                <MudItem xs="12">
+                    <MudTextField T="string"
+                                  @bind-Value="Item.ApartmentNumber"
+                                  Label="Номер квартири"
+                                  Variant="Variant.Outlined"
+                                  Required="true"
+                                  RequiredError="Вкажіть номер квартири"
+                                  Immediate="true"
+                                  AutoFocus="true" />
+                </MudItem>
+
+                <MudItem xs="12" sm="4">
+                    <MudNumericField T="int?"
+                                     @bind-Value="Item.TotalRooms"
+                                     Label="Кількість кімнат"
+                                     Variant="Variant.Outlined"
+                                     Min="1"
+                                     Margin="Margin.Dense" />
+                </MudItem>
+
+                <MudItem xs="12" sm="4">
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="Item.TotalArea"
+                                     Label="Загальна площа (м²)"
+                                     Variant="Variant.Outlined"
+                                     Min="0"
+                                     Step="0.1m"
+                                     Format="N1"
+                                     Margin="Margin.Dense" />
+                </MudItem>
+
+                <MudItem xs="12" sm="4">
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="Item.LivingArea"
+                                     Label="Житлова площа (м²)"
+                                     Variant="Variant.Outlined"
+                                     Min="0"
+                                     Step="0.1m"
+                                     Format="N1"
+                                     Margin="Margin.Dense" />
+                </MudItem>
+
+            </MudGrid>
+        </MudForm>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Cancel">
+            Скасувати
+        </MudButton>
+
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   OnClick="SaveAsync"
+                   Disabled="_saving">
+            @if (_saving)
+            {
+                <MudProgressCircular Size="Size.Small"
+                                     Indeterminate="true"
+                                     Class="mr-2" />
+            }
+            Зберегти
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public Apartment Item { get; set; } = new();
+
+    [Parameter]
+    public int HouseId { get; set; }
+
+    private MudForm _form = default!;
+    private bool _saving;
+
+    private async Task SaveAsync()
+    {
+        await _form.Validate();
+
+        if (!_form.IsValid || _saving)
+            return;
+
+        _saving = true;
+
+        try
+        {
+            Item.HouseId = HouseId;
+            Item.ApartmentNumber = Item.ApartmentNumber.Trim();
+
+            if (string.IsNullOrWhiteSpace(Item.ApartmentNumber))
+            {
+                Snackbar.Add("Вкажіть номер квартири.", Severity.Warning);
+                return;
+            }
+
+            if (Item.TotalRooms.HasValue && Item.TotalRooms < 1)
+            {
+                Snackbar.Add("Кількість кімнат повинна бути не меншою за 1.", Severity.Warning);
+                return;
+            }
+
+            if (Item.TotalArea < 0 || Item.LivingArea < 0)
+            {
+                Snackbar.Add("Площа не може бути від'ємною.", Severity.Warning);
+                return;
+            }
+
+            if (Item.TotalArea.HasValue &&
+                Item.LivingArea.HasValue &&
+                Item.LivingArea > Item.TotalArea)
+            {
+                Snackbar.Add("Житлова площа не може перевищувати загальну.", Severity.Warning);
+                return;
+            }
+
+            var result = Item.Id == 0
+                ? await Api.CreateApartmentAsync(Item)
+                : await Api.UpdateApartmentAsync(Item);
+
+            if (result.Success)
+            {
+                Snackbar.Add(
+                    Item.Id == 0
+                        ? "Квартиру успішно додано."
+                        : "Дані квартири оновлено.",
+                    Severity.Success);
+
+                MudDialog.Close(DialogResult.Ok(true));
+            }
+            else
+            {
+                Snackbar.Add(
+                    result.Error ?? "Не вдалося зберегти квартиру.",
+                    Severity.Error);
+            }
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Помилка збереження: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void Cancel()
+    {
+        MudDialog.Cancel();
+    }
+}

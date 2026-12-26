@@ -26,4 +26,10 @@ public class Person
     MDate.HasValue && MDate.Value.Year > 1
         ? MDate.Value.ToString("dd.MM.yyyy")
         : "";
+
+    public int? HouseId { get; set; }
+
+    public int? ApartmentId { get; set; }
+
+    public string? ApartmentNumber { get; set; }
 }

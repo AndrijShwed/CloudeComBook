@@ -3,6 +3,7 @@ using CloudComBook.API.Repositories.Interfaces;
 using CloudComBook.API.Services;
 using CloudComBook.Shared.Models;
 using Dapper;
+using Microsoft.AspNetCore.Connections;
 
 namespace CloudComBook.API.Repositories;
 
@@ -31,10 +32,22 @@ public class PersonRepository : IPersonRepository
             p.m_date AS MDate,
             p.mil_ID AS MilID,
             p.villagestreetId AS VillageStreetId,
+            p.house_id AS HouseId,
+            p.apartment_id AS ApartmentId,
+            (SELECT a.apartment_number
+                 FROM apartments a
+                 WHERE a.id = p.apartment_id) AS ApartmentNumber,
             p.description AS Description";
 
     private readonly DbConnectionFactory _db;
     private readonly ICurrentUser _user;
+
+    private class HouseAddressValidation
+    {
+        public string BuildingType { get; set; } = string.Empty;
+        public bool ApartmentBelongsToHouse { get; set; }
+        public bool InCommunity { get; set; }
+    }
 
     public PersonRepository(DbConnectionFactory db, ICurrentUser user)
     {
@@ -52,6 +65,7 @@ public class PersonRepository : IPersonRepository
         int? villageId = null,
         int? streetId = null,
         string? houseNumb = null,
+        int? apartmentId = null,
         int? ageFrom = null,
         int? ageTo = null,
         int? starostynDistrictId = null,
@@ -77,6 +91,7 @@ public class PersonRepository : IPersonRepository
         AND (@statusYear IS NULL OR YEAR(p.m_date) = @statusYear)
         AND (@registr IS NULL OR p.registr = @registr)
         AND (@houseNumb IS NULL OR p.numb_of_house = @houseNumb)
+        AND (@apartmentId IS NULL OR p.apartment_id = @apartmentId)
         AND (@villageId IS NULL OR p.villagestreetId IN (
             SELECT id FROM villagestreet WHERE villageId = @villageId))
         AND (@streetId IS NULL OR p.villagestreetId IN (
@@ -112,6 +127,7 @@ public class PersonRepository : IPersonRepository
                 villageId,
                 streetId,
                 houseNumb,
+                apartmentId,
                 ageFrom,
                 ageTo,
                 starostynDistrictId,
@@ -165,18 +181,19 @@ public class PersonRepository : IPersonRepository
 
     public async Task<int> CreateAsync(Person person)
     {
-        // належність адреси громаді перевіряє контролер (ICommunityGuard)
         using var conn = _db.CreateConnection();
+
         return await conn.ExecuteScalarAsync<int>(
             @"INSERT INTO people
-              (lastname, name, surname, sex, date_of_birth, numb_of_house,
-               passport, id_kod, phone_numb, status, registr, m_date,
-               mil_ID, villagestreetId, description)
-              VALUES
-              (@LastName, @Name, @Surname, @Sex, @DateOfBirth, @NumbOfHouse,
-               @Passport, @IdKod, @PhoneNumber, @Status, @Registr, @MDate,
-               @MilID, @VillageStreetId, @Description);
-              SELECT LAST_INSERT_ID();", person);
+          (lastname, name, surname, sex, date_of_birth, numb_of_house,
+           passport, id_kod, phone_numb, status, registr, m_date,
+           mil_ID, villagestreetId, house_id, apartment_id, description)
+          VALUES
+          (@LastName, @Name, @Surname, @Sex, @DateOfBirth, @NumbOfHouse,
+           @Passport, @IdKod, @PhoneNumber, @Status, @Registr, @MDate,
+           @MilID, @VillageStreetId, @HouseId, @ApartmentId, @Description);
+          SELECT LAST_INSERT_ID();",
+            person);
     }
 
     public async Task<bool> UpdateAsync(Person person)
@@ -185,15 +202,29 @@ public class PersonRepository : IPersonRepository
         args.Add("communityId", _user.CommunityId);
 
         using var conn = _db.CreateConnection();
+
         var rows = await conn.ExecuteAsync(
             $@"UPDATE people p SET
-              p.lastname=@LastName, p.name=@Name, p.surname=@Surname,
-              p.sex=@Sex, p.date_of_birth=@DateOfBirth, p.numb_of_house=@NumbOfHouse,
-              p.passport=@Passport, p.id_kod=@IdKod, p.phone_numb=@PhoneNumber,
-              p.status=@Status, p.registr=@Registr, p.m_date=@MDate,
-              p.mil_ID=@MilID, p.villagestreetId=@VillageStreetId,
-              p.description=@Description
-              WHERE p.people_id=@PeopleId AND {Scope}", args);
+          p.lastname=@LastName,
+          p.name=@Name,
+          p.surname=@Surname,
+          p.sex=@Sex,
+          p.date_of_birth=@DateOfBirth,
+          p.numb_of_house=@NumbOfHouse,
+          p.passport=@Passport,
+          p.id_kod=@IdKod,
+          p.phone_numb=@PhoneNumber,
+          p.status=@Status,
+          p.registr=@Registr,
+          p.m_date=@MDate,
+          p.mil_ID=@MilID,
+          p.villagestreetId=@VillageStreetId,
+          p.house_id=@HouseId,
+          p.apartment_id=@ApartmentId,
+          p.description=@Description
+          WHERE p.people_id=@PeopleId AND {Scope}",
+            args);
+
         return rows > 0;
     }
 
@@ -258,5 +289,76 @@ public class PersonRepository : IPersonRepository
           AND {Scope}
           ORDER BY p.lastname, p.name",
             new { villageStreetId, numbOfHouse, id, communityId = _user.CommunityId });
+    }
+    public async Task<string?> ValidateAddressAsync(Person person)
+    {
+        // Якщо будинок не вибраний, квартира також не може бути вибрана.
+        // Старі записи без HouseId залишаємо сумісними.
+        if (person.HouseId == null)
+        {
+            return person.ApartmentId != null
+                ? "Не можна вибрати квартиру без прив'язаного будинку."
+                : null;
+        }
+
+        if (person.VillageStreetId == null)
+            return "Необхідно вибрати вулицю для будинку.";
+
+        using var conn = _db.CreateConnection();
+
+        const string sql = @"
+        SELECT
+            h.building_type AS BuildingType,
+
+            EXISTS (
+                SELECT 1
+                FROM apartments a
+                WHERE a.id = @ApartmentId
+                  AND a.house_id = h.idhouses
+            ) AS ApartmentBelongsToHouse,
+
+            CASE
+                WHEN @communityId IS NULL THEN 1
+                WHEN EXISTS (
+                    SELECT 1
+                    FROM villagestreet vs
+                    JOIN villages v ON v.id = vs.villageId
+                    WHERE vs.id = h.villagestreetId
+                      AND v.community_id = @communityId
+                ) THEN 1
+                ELSE 0
+            END AS InCommunity
+
+        FROM houses h
+        WHERE h.idhouses = @HouseId
+          AND h.villagestreetId = @VillageStreetId;
+    ";
+
+        var address = await conn.QueryFirstOrDefaultAsync<HouseAddressValidation>(
+            sql,
+            new
+            {
+                person.HouseId,
+                person.VillageStreetId,
+                person.ApartmentId,
+                communityId = _user.CommunityId
+            });
+
+        if (address == null)
+            return "Вибраний будинок не належить до вказаної вулиці.";
+
+        if (!address.InCommunity)
+            return "Вибраний будинок не належить до вашої громади.";
+
+        if (address.BuildingType == "private" && person.ApartmentId != null)
+            return "У приватному будинку не можна вибрати квартиру.";
+
+        if (address.BuildingType == "apartment" && person.ApartmentId == null)
+            return "Для багатоквартирного будинку необхідно вибрати квартиру.";
+
+        if (person.ApartmentId != null && !address.ApartmentBelongsToHouse)
+            return "Вибрана квартира не належить до цього будинку.";
+
+        return null;
     }
 }

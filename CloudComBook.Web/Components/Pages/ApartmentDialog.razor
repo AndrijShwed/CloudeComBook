@@ -1,0 +1,257 @@
+﻿@using CloudComBook.Shared.Models
+@using CloudComBook.Web.Services
+@using MudBlazor
+
+@inject ApiService Api
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="3">
+
+            <MudPaper Class="pa-3" Outlined="true">
+                <MudText Typo="Typo.subtitle1">
+                    <b>@VillageName, @StreetName, буд. @HouseNumber</b>
+                </MudText>
+                <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    Облік квартир та їхніх мешканців
+                </MudText>
+            </MudPaper>
+
+            <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
+                <MudText Typo="Typo.h6">
+                    Квартири (@_apartments.Count)
+                </MudText>
+
+                <MudButton Color="Color.Primary"
+                           Variant="Variant.Filled"
+                           StartIcon="@Icons.Material.Filled.Add"
+                           OnClick="AddApartmentAsync">
+                    Додати квартиру
+                </MudButton>
+            </MudStack>
+
+            @if (_loading)
+            {
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+            }
+            else if (_apartments.Count == 0)
+            {
+                <MudAlert Severity="Severity.Info" Variant="Variant.Outlined">
+                    Для цього будинку ще не додано жодної квартири.
+                </MudAlert>
+            }
+            else
+            {
+                <MudTable Items="_apartments" Dense="true" Hover="true" Striped="true">
+                    <HeaderContent>
+                        <MudTh>№ квартири</MudTh>
+                        <MudTh Align="Align.Center">Кімнат</MudTh>
+                        <MudTh Align="Align.Right">Загальна площа</MudTh>
+                        <MudTh Align="Align.Right">Житлова площа</MudTh>
+                        <MudTh Align="Align.Center">Мешканців</MudTh>
+                        <MudTh Align="Align.Center">Дії</MudTh>
+                    </HeaderContent>
+
+                    <RowTemplate>
+                        <MudTd DataLabel="№ квартири">
+                            <MudText Typo="Typo.body1">
+                                <b>@context.ApartmentNumber</b>
+                            </MudText>
+                        </MudTd>
+
+                        <MudTd DataLabel="Кімнат" Align="Align.Center">
+                            @(context.TotalRooms?.ToString() ?? "—")
+                        </MudTd>
+
+                        <MudTd DataLabel="Загальна площа" Align="Align.Right">
+                            @(context.TotalArea.HasValue
+                                ? $"{context.TotalArea.Value:N1} м²"
+                                : "—")
+                        </MudTd>
+
+                        <MudTd DataLabel="Житлова площа" Align="Align.Right">
+                            @(context.LivingArea.HasValue
+                                ? $"{context.LivingArea.Value:N1} м²"
+                                : "—")
+                        </MudTd>
+
+                        <MudTd DataLabel="Мешканців" Align="Align.Center">
+                            @context.ResidentsCount
+                        </MudTd>
+
+                        <MudTd DataLabel="Дії" Align="Align.Center">
+                            <MudIconButton Icon="@Icons.Material.Filled.Edit"
+                                           Color="Color.Primary"
+                                           Size="Size.Small"
+                                           Title="Редагувати"
+                                           OnClick="@(() => EditApartmentAsync(context))" />
+
+                            @if (context.ResidentsCount > 0)
+                            {
+                                <MudTooltip Text="Неможливо видалити квартиру, у якій зареєстровані мешканці">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                                   Color="Color.Error"
+                                                   Size="Size.Small"
+                                                   Disabled="true" />
+                                </MudTooltip>
+                            }
+                            else if (_confirmDeleteId == context.Id)
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Check"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               Title="Підтвердити видалення"
+                                               OnClick="@(() => DeleteApartmentAsync(context))" />
+
+                                <MudIconButton Icon="@Icons.Material.Filled.Close"
+                                               Color="Color.Default"
+                                               Size="Size.Small"
+                                               Title="Скасувати"
+                                               OnClick="@(() => _confirmDeleteId = null)" />
+                            }
+                            else
+                            {
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete"
+                                               Color="Color.Error"
+                                               Size="Size.Small"
+                                               Title="Видалити"
+                                               OnClick="@(() => _confirmDeleteId = context.Id)" />
+                            }
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            }
+
+        </MudStack>
+    </DialogContent>
+
+    <DialogActions>
+        <MudButton OnClick="Close">
+            Закрити
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public int HouseId { get; set; }
+
+    [Parameter]
+    public string HouseNumber { get; set; } = string.Empty;
+
+    [Parameter]
+    public string VillageName { get; set; } = string.Empty;
+
+    [Parameter]
+    public string StreetName { get; set; } = string.Empty;
+
+    private List<Apartment> _apartments = new();
+    private bool _loading = true;
+    private int? _confirmDeleteId;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadApartmentsAsync();
+    }
+
+    private async Task LoadApartmentsAsync()
+    {
+        try
+        {
+            _loading = true;
+            _apartments = await Api.GetApartmentsByHouseIdAsync(HouseId);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Не вдалося завантажити квартири: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task AddApartmentAsync()
+    {
+        var apartment = new Apartment
+        {
+            HouseId = HouseId
+        };
+
+        await OpenEditDialogAsync(apartment, "Додавання квартири");
+    }
+
+    private async Task EditApartmentAsync(Apartment apartment)
+    {
+        var copy = new Apartment
+        {
+            Id = apartment.Id,
+            HouseId = apartment.HouseId,
+            ApartmentNumber = apartment.ApartmentNumber,
+
+            TotalRooms = apartment.TotalRooms,
+            TotalArea = apartment.TotalArea,
+            LivingArea = apartment.LivingArea
+        };
+
+        await OpenEditDialogAsync(copy, "Редагування квартири");
+    }
+
+    private async Task OpenEditDialogAsync(Apartment apartment, string title)
+    {
+        var parameters = new DialogParameters<ApartmentEditDialog>
+        {
+            { x => x.Item, apartment },
+            { x => x.HouseId, HouseId }
+        };
+
+        var options = new DialogOptions
+        {
+            CloseButton = true,
+            MaxWidth = MaxWidth.Small,
+            FullWidth = true,
+            BackdropClick = false
+        };
+
+        var dialog = await DialogService.ShowAsync<ApartmentEditDialog>(
+            title, parameters, options);
+
+        var result = await dialog.Result;
+
+        if (result is { Canceled: false, Data: true })
+        {
+            _confirmDeleteId = null;
+            await LoadApartmentsAsync();
+        }
+    }
+
+    private async Task DeleteApartmentAsync(Apartment apartment)
+    {
+        var result = await Api.DeleteApartmentAsync(apartment.Id);
+
+        if (result.Success)
+        {
+            Snackbar.Add("Квартиру успішно видалено.", Severity.Success);
+            _confirmDeleteId = null;
+            await LoadApartmentsAsync();
+        }
+        else
+        {
+            Snackbar.Add(
+                result.Error ?? "Не вдалося видалити квартиру.",
+                Severity.Error);
+
+            _confirmDeleteId = null;
+        }
+    }
+
+    private void Close()
+    {
+        MudDialog.Close();
+    }
+}

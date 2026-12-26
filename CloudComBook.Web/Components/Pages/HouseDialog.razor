@@ -2,45 +2,119 @@
 @using CloudComBook.Web.Services
 @using CloudComBook.Web.Helpers
 @using MudBlazor
+
 @inject ApiService Api
 
 <MudDialog>
     <DialogContent>
         <MudForm @ref="_form">
-            <MudTextField @bind-Value="Item.NumbOfHouse" Label="Номер будинку" />
-            <MudTextField Value="Item.LastName"
-                          Immediate="true"
-                          ValueChanged="@((string? v) => Item.LastName = TextHelper.CapitalizeWords(v))"
-                          Label="Прізвище" />
 
-            <MudTextField Value="Item.Name"
-                          Immediate="true"
-                          ValueChanged="@((string? v) => Item.Name = TextHelper.CapitalizeWords(v))"
-                          Label="Ім'я" />
+            <MudTextField @bind-Value="Item.NumbOfHouse"
+                          Label="Номер будинку"
+                          Required="true"
+                          RequiredError="Вкажіть номер будинку" />
 
-            <MudTextField Value="Item.Surname"  
-                          Immediate="true"
-                          ValueChanged="@((string? v) => Item.Surname = TextHelper.CapitalizeWords(v))"
-                          Label="По батькові" />
-            <MudNumericField @bind-Value="Item.TotalArea" Label="Загальна площа (м²)" />
-            <MudNumericField @bind-Value="Item.LivingArea" Label="Житлова площа (м²)" />
-            <MudNumericField @bind-Value="Item.TotalOfRooms" Label="Кількість кімнат" />
+            <MudSelect T="string"
+                       @bind-Value="Item.BuildingType"
+                       Label="Тип будинку"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense"
+                       Required="true">
+
+                <MudSelectItem T="string" Value="@("private")">
+                    Приватний будинок
+                </MudSelectItem>
+
+                <MudSelectItem T="string" Value="@("apartment")">
+                    Багатоквартирний будинок
+                </MudSelectItem>
+
+            </MudSelect>
+
+            @if (Item.BuildingType == "private")
+            {
+                <MudDivider Class="my-3" />
+
+                <MudText Typo="Typo.subtitle2">
+                    Власник будинку
+                </MudText>
+
+                <MudTextField Value="Item.LastName"
+                              Immediate="true"
+                              ValueChanged="@((string? v) => Item.LastName = TextHelper.CapitalizeWords(v))"
+                              Label="Прізвище" />
+
+                <MudTextField Value="Item.Name"
+                              Immediate="true"
+                              ValueChanged="@((string? v) => Item.Name = TextHelper.CapitalizeWords(v))"
+                              Label="Ім'я" />
+
+                <MudTextField Value="Item.Surname"
+                              Immediate="true"
+                              ValueChanged="@((string? v) => Item.Surname = TextHelper.CapitalizeWords(v))"
+                              Label="По батькові" />
+
+                <MudNumericField @bind-Value="Item.TotalArea"
+                                 Label="Загальна площа (м²)" />
+
+                <MudNumericField @bind-Value="Item.LivingArea"
+                                 Label="Житлова площа (м²)" />
+
+                <MudNumericField @bind-Value="Item.TotalOfRooms"
+                                 Label="Кількість кімнат" />
+            }
+            else
+            {
+                <MudAlert Severity="Severity.Info" Class="mt-3">
+                    Площі, кількість кімнат та відомості про власника
+                    вказуватимуться окремо для кожної квартири.
+                </MudAlert>
+            }
+
         </MudForm>
     </DialogContent>
+
     <DialogActions>
-        <MudButton OnClick="Cancel">Скасувати</MudButton>
-        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">Зберегти</MudButton>
+        <MudButton OnClick="Cancel">
+            Скасувати
+        </MudButton>
+
+        <MudButton Color="Color.Primary"
+                   Variant="Variant.Filled"
+                   OnClick="SaveAsync">
+            Зберегти
+        </MudButton>
     </DialogActions>
 </MudDialog>
 
 @code {
-    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
-    [Parameter] public House Item { get; set; } = new();
+    [CascadingParameter]
+    private IMudDialogInstance MudDialog { get; set; } = default!;
+
+    [Parameter]
+    public House Item { get; set; } = new();
 
     private MudForm _form = default!;
 
     private async Task SaveAsync()
     {
+        await _form.Validate();
+
+        if (!_form.IsValid)
+            return;
+
+        // Для багатоквартирного будинку дані власника
+        // та характеристики приватного будинку не використовуються.
+        if (Item.BuildingType == "apartment")
+        {
+            Item.LastName = null;
+            Item.Name = null;
+            Item.Surname = null;
+            Item.TotalArea = null;
+            Item.LivingArea = null;
+            Item.TotalOfRooms = null;
+        }
+
         bool success = Item.IdHouses == 0
             ? await Api.CreateHouseAsync(Item)
             : await Api.UpdateHouseAsync(Item);

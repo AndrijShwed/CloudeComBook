@@ -53,6 +53,9 @@ public class ApiService
         if (!string.IsNullOrWhiteSpace(filter.HouseNumb))
             query.Add($"houseNumb={Uri.EscapeDataString(filter.HouseNumb)}");
 
+        if (filter.ApartmentId.HasValue)
+            query.Add($"apartmentId={filter.ApartmentId.Value}");
+
         if (filter.AgeFrom.HasValue)
             query.Add($"ageFrom={filter.AgeFrom}");
 
@@ -326,6 +329,57 @@ public class ApiService
 
         return (false, error);
     }
+
+    // ==================== КВАРТИРИ ====================
+
+    public async Task<List<Apartment>> GetApartmentsByHouseIdAsync(int houseId)
+    {
+        return await _http.GetFromJsonAsync<List<Apartment>>(
+            $"api/apartments/by-house/{houseId}")
+            ?? new List<Apartment>();
+    }
+
+    public async Task<Apartment?> GetApartmentAsync(int id)
+    {
+        var response = await _http.GetAsync($"api/apartments/{id}");
+
+        if (!response.IsSuccessStatusCode)
+            return null;
+
+        return await response.Content.ReadFromJsonAsync<Apartment>();
+    }
+
+    public async Task<(bool Success, string? Error)> CreateApartmentAsync(Apartment apartment)
+    {
+        var response = await _http.PostAsJsonAsync("api/apartments", apartment);
+
+        return (
+            response.IsSuccessStatusCode,
+            response.IsSuccessStatusCode ? null : await ReadErrorAsync(response)
+        );
+    }
+
+    public async Task<(bool Success, string? Error)> UpdateApartmentAsync(Apartment apartment)
+    {
+        var response = await _http.PutAsJsonAsync(
+            $"api/apartments/{apartment.Id}", apartment);
+
+        return (
+            response.IsSuccessStatusCode,
+            response.IsSuccessStatusCode ? null : await ReadErrorAsync(response)
+        );
+    }
+
+    public async Task<(bool Success, string? Error)> DeleteApartmentAsync(int id)
+    {
+        var response = await _http.DeleteAsync($"api/apartments/{id}");
+
+        return (
+            response.IsSuccessStatusCode,
+            response.IsSuccessStatusCode ? null : await ReadErrorAsync(response)
+        );
+    }
+
     public async Task<bool> CreatePersonAsync(Person person)
     {
         var response = await _http.PostAsJsonAsync("api/people", person);

@@ -12,8 +12,9 @@ public class PersonFilter
     public int? VillageId { get; set; }
     public int? StreetId { get; set; }
     public string? HouseNumb { get; set; }
+    public int? ApartmentId { get; set; }
     public int? AgeFrom { get; set; }
     public int? AgeTo { get; set; }
     public int? StatusYear { get; set; }
-    
+   
 }

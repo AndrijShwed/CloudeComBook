@@ -33,8 +33,6 @@
     </AuthorizeView>
 </MudStack>
 
-@* <MudText Typo="Typo.h4" Class="mb-4">Будинки</MudText> *@
-
 <MudPaper Class="pa-4 mb-4">
     <MudGrid>
 
@@ -120,21 +118,6 @@
             </MudSelect>
         </MudItem>
 
-        @* Додати будинок *@
-        @* <MudItem xs="12" md="2" Class="d-flex align-center">
-            <AuthorizeView Roles="admin" Context="addContext">
-                <Authorized>
-                    <MudButton Variant="Variant.Filled"
-                               Color="Color.Primary"
-                               FullWidth="true"
-                               Disabled="_selectedVillageStreetId == null"
-                               OnClick="@(() => OpenHouseDialog(null))">
-                        Додати будинок
-                    </MudButton>
-                </Authorized>
-            </AuthorizeView>
-        </MudItem> *@
-
     </MudGrid>
 </MudPaper>
 
@@ -164,6 +147,7 @@ else
 
         <HeaderContent>
             <MudTh>№ будинку</MudTh>
+            <MudTh>Тип будинку</MudTh>
             <MudTh>Прізвище</MudTh>
             <MudTh>Ім'я</MudTh>
             <MudTh>По батькові</MudTh>
@@ -175,6 +159,28 @@ else
 
         <RowTemplate>
             <MudTd DataLabel="№ будинку">@context.NumbOfHouse</MudTd>
+
+            <MudTd DataLabel="Тип будинку">
+                @if (context.BuildingType == "apartment")
+                {
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="Color.Info"
+                             Variant="Variant.Outlined">
+                        Багатоквартирний
+                    </MudChip>
+                }
+                else
+                {
+                    <MudChip T="string"
+                             Size="Size.Small"
+                             Color="Color.Default"
+                             Variant="Variant.Outlined">
+                        Приватний
+                    </MudChip>
+                }
+            </MudTd>
+
             <MudTd DataLabel="Прізвище">@context.LastName</MudTd>
             <MudTd DataLabel="Ім'я">@context.Name</MudTd>
             <MudTd DataLabel="По батькові">@context.Surname</MudTd>
@@ -183,6 +189,15 @@ else
             <MudTd DataLabel="К-сть кімнат">@context.TotalOfRooms</MudTd>
 
             <MudTd DataLabel="Дії">
+                @if (context.BuildingType == "apartment")
+                {
+                    <MudIconButton Icon="@Icons.Material.Filled.Apartment"
+                                   Color="Color.Info"
+                                   Size="Size.Small"
+                                   Title="Керування квартирами"
+                                   OnClick="@(() => OpenApartmentsDialogAsync(context))" />
+                }
+
                 <AuthorizeView Roles="admin,user" Context="actionsContext">
                     <Authorized>
                         <MudIconButton Icon="@Icons.Material.Filled.Edit"
@@ -406,7 +421,8 @@ else
         var model = item == null
             ? new House
             {
-                VillageStreetId = _selectedVillageStreetId!.Value
+                VillageStreetId = _selectedVillageStreetId!.Value,
+                BuildingType = "private"
             }
             : new House
             {
@@ -418,7 +434,8 @@ else
                 Surname = item.Surname,
                 TotalArea = item.TotalArea,
                 LivingArea = item.LivingArea,
-                TotalOfRooms = item.TotalOfRooms
+                TotalOfRooms = item.TotalOfRooms,
+                BuildingType = item.BuildingType
             };
 
         var parameters = new DialogParameters<HouseDialog>
@@ -444,6 +461,32 @@ else
         {
             Snackbar.Add("Не вдалося зберегти", Severity.Error);
         }
+    }
+
+    // ---------- Керування квартирами ----------
+
+    private async Task OpenApartmentsDialogAsync(House house)
+    {
+        var parameters = new DialogParameters<ApartmentDialog>
+        {
+            { x => x.HouseId, house.IdHouses },
+            { x => x.HouseNumber, house.NumbOfHouse ?? string.Empty },
+            { x => x.VillageName, house.VillageName ?? string.Empty },
+            { x => x.StreetName, house.StreetName ?? string.Empty }
+        };
+
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Medium,
+            FullWidth = true,
+            CloseButton = true,
+            BackdropClick = false
+        };
+
+        await DialogService.ShowAsync<ApartmentDialog>(
+            $"Квартири будинку №{house.NumbOfHouse}",
+            parameters,
+            options);
     }
 
     // ---------- Видалення ----------

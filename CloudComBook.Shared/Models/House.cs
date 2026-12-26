@@ -14,4 +14,5 @@ public class House
     public string? VillageName { get; set; }
     public string? StreetName { get; set; }
     public int? StarostynDistrictId { get; set; }
+    public string BuildingType { get; set; } = "private";
 }

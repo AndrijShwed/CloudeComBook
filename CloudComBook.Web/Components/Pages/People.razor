@@ -209,7 +209,7 @@
                             <MudAutocomplete T="string"
                                              Label="Будинок"
                                              Value="Vm.Filter.HouseNumb"
-                                             ValueChanged="@((string? v) => Vm.Filter.HouseNumb = v)"
+                                             ValueChanged="Vm.OnHouseChangedAsync"
                                              SearchFunc="SearchHouseNumbers"
                                              ToStringFunc="@(value => value)"
                                              CoerceText="true"
@@ -220,6 +220,32 @@
                                              Disabled="Vm.Filter.StreetId == null"
                                              Margin="Margin.Dense" />
                         </MudItem>
+
+                        @* Квартира *@
+                        @if (Vm.IsApartmentBuildingSelected)
+                        {
+                            <MudItem xs="12" sm="4" md="2">
+                                <MudSelect T="int?"
+                                           Label="Квартира"
+                                           Value="Vm.Filter.ApartmentId"
+                                           ValueChanged="Vm.OnApartmentChanged"
+                                           Variant="Variant.Outlined"
+                                           Clearable="true"
+                                           Margin="Margin.Dense"
+                                           Dense="true">
+
+                                    @foreach (var apartment in Vm.Apartments.OrderBy(a => a.ApartmentNumber))
+                                    {
+                                        <MudSelectItem @key="apartment.Id"
+                                                       T="int?"
+                                                       Value="@((int?)apartment.Id)">
+                                            № @apartment.ApartmentNumber
+                                        </MudSelectItem>
+                                    }
+
+                                </MudSelect>
+                            </MudItem>
+                        }
 
                         <MudItem xs="12" sm="6" md="1">
                             <MudNumericField @bind-Value="Vm.Filter.AgeFrom"
@@ -314,6 +340,7 @@
                 <MudTh>Населений пункт</MudTh>
                 <MudTh>Вулиця</MudTh>
                 <MudTh>Будинок</MudTh>
+                <MudTh>Квартира</MudTh>
                 <MudTh>Дії</MudTh>
                 <MudTh>Довідка</MudTh>
             </HeaderContent>
@@ -328,6 +355,11 @@
                 <MudTd>@context.VillageName</MudTd>
                 <MudTd>@context.StreetName</MudTd>
                 <MudTd>@context.NumbOfHouse</MudTd>
+                <MudTd>
+                    @(string.IsNullOrWhiteSpace(context.ApartmentNumber)
+                        ? "—"
+                        : $"№ {context.ApartmentNumber}")
+                </MudTd>
 
                 <MudTd>
                     <AuthorizeView Roles="user,admin" Context="editContext">
@@ -456,6 +488,7 @@
             string.IsNullOrWhiteSpace(f.Sex) &&
             string.IsNullOrWhiteSpace(f.Status) &&
             string.IsNullOrWhiteSpace(f.HouseNumb) &&
+            f.ApartmentId == null &&
             string.IsNullOrWhiteSpace(f.Registr) &&
             f.VillageId == null &&
             f.StreetId == null &&
@@ -534,6 +567,8 @@
                 MDate = item.MDate,
                 MilID = item.MilID,
                 VillageStreetId = item.VillageStreetId,
+                HouseId = item.HouseId,
+                ApartmentId = item.ApartmentId,
                 Description = item.Description
             };
 
