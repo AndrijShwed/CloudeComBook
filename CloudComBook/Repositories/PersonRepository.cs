@@ -290,6 +290,49 @@ public class PersonRepository : IPersonRepository
           ORDER BY p.lastname, p.name",
             new { villageStreetId, numbOfHouse, id, communityId = _user.CommunityId });
     }
+
+    public async Task<IEnumerable<Person>> GetFamilyMembersAsync(Person person)
+    {
+        using var conn = _db.CreateConnection();
+
+        const string sql = @"
+        SELECT
+            p.people_id AS PeopleId,
+            p.lastname AS LastName,
+            p.name AS Name,
+            p.surname AS Surname,
+            p.date_of_birth AS DateOfBirth,
+            p.registr AS Registr,
+            p.passport AS Passport
+        FROM people p
+        WHERE
+            p.registr = 'так'
+            AND p.people_id <> @PeopleId
+            AND " + Scope + @"
+            AND
+            (
+                (
+                    @ApartmentId IS NOT NULL
+                    AND p.apartment_id = @ApartmentId
+                )
+                OR
+                (
+                    @ApartmentId IS NULL
+                    AND @HouseId IS NOT NULL
+                    AND p.house_id = @HouseId
+                )
+            )
+        ORDER BY p.lastname, p.name;
+    ";
+
+        return await conn.QueryAsync<Person>(sql, new
+        {
+            person.PeopleId,
+            person.HouseId,
+            person.ApartmentId,
+            communityId = _user.CommunityId
+        });
+    }
     public async Task<string?> ValidateAddressAsync(Person person)
     {
         // Якщо будинок не вибраний, квартира також не може бути вибрана.

@@ -42,10 +42,12 @@ public class DocumentsController : ControllerBase
     private readonly IUserRepository _userRepo; // припущення: репозиторій користувачів з профілем
     private readonly DocumentTemplateStorage _templateStorage;
     private readonly OpenXmlDocumentService _docService = new();
+    private readonly IApartmentRepository _apartmentRepo;
 
     public DocumentsController(
         IPersonRepository personRepo,
         IHouseRepository houseRepo,
+        IApartmentRepository apartmentRepo,
         IDocumentTemplateRepository templateRepo,
         IUserRepository userRepo,
         ICommunityRepository communityRepo,
@@ -53,6 +55,7 @@ public class DocumentsController : ControllerBase
     {
         _personRepo = personRepo;
         _houseRepo = houseRepo;
+        _apartmentRepo = apartmentRepo;
         _templateRepo = templateRepo;
         _userRepo = userRepo;
         _community = communityRepo;
@@ -154,22 +157,25 @@ public class DocumentsController : ControllerBase
         }
 
         List<Shared.Models.Person>? familyMembers = null;
+
         if (person.VillageStreetId.HasValue)
         {
-            familyMembers = (await _personRepo.GetByAddressAsync(
-                person.VillageStreetId.Value, person.NumbOfHouse ?? "", person.PeopleId)).ToList();
+            familyMembers = (await _personRepo.GetFamilyMembersAsync(person))
+                .ToList();
         }
 
-        if (request.TemplateType == DocumentTemplateTypes.FamilyComposition && person.VillageStreetId.HasValue)
+        if (request.TemplateType == DocumentTemplateTypes.FamilyComposition)
         {
-            var house = (await _houseRepo.GetByVillageStreetIdAsync(person.VillageStreetId.Value))
-                .FirstOrDefault(h => h.NumbOfHouse == person.NumbOfHouse);
+            var area = await GetPersonAreaAsync(person);
 
-            fields["ЗагальнаПлоща"] = house?.TotalArea?.ToString("F1") ?? "0";
+            fields["ЗагальнаПлоща"] = area.TotalArea.ToString("F1");
 
-            fields["що його сім'я складається з осіб:"] = familyMembers != null && familyMembers.Count > 0
-                ? (person.Sex != "чол" ? "що її сім'я складається з осіб:" : "що його сім'я складається з осіб:")
-                : "за даною адресою особа проживає одна";
+            fields["що його сім'я складається з осіб:"] =
+                familyMembers != null && familyMembers.Count > 0
+                    ? (person.Sex != "чол"
+                        ? "що її сім'я складається з осіб:"
+                        : "що його сім'я складається з осіб:")
+                    : "за даною адресою особа проживає одна";
         }
 
         if (request.TemplateType == DocumentTemplateTypes.Testament)
@@ -177,16 +183,15 @@ public class DocumentsController : ControllerBase
             fields["ДатаТекст"] = UkrainianDateFormatter.GetDateInWords(DateTime.Now);
         }
 
-        if (request.TemplateType is DocumentTemplateTypes.Subsidy or DocumentTemplateTypes.Benefits
-            && person.VillageStreetId.HasValue)
+        if (request.TemplateType is DocumentTemplateTypes.Subsidy or DocumentTemplateTypes.Benefits)
         {
-            var house = (await _houseRepo.GetByVillageStreetIdAsync(person.VillageStreetId.Value))
-                .FirstOrDefault(h => h.NumbOfHouse == person.NumbOfHouse);
+            var area = await GetPersonAreaAsync(person);
 
-            fields["ЗагальнаПлоща"] = house?.TotalArea?.ToString("F1") ?? "0";
-            fields["ЖитловаПлоща"] = house?.LivingArea?.ToString("F1") ?? "0";
+            fields["ЗагальнаПлоща"] = area.TotalArea.ToString("F1");
+            fields["ЖитловаПлоща"] = area.LivingArea.ToString("F1");
 
             int countReal = (familyMembers?.Count ?? 0) + 1;
+
             fields["curentMonth"] = DateTime.Now.Month.ToString("00");
             fields["curentYear"] = DateTime.Now.Year.ToString();
             fields["Кількість"] = countReal.ToString();
@@ -243,6 +248,55 @@ public class DocumentsController : ControllerBase
         return File(resultBytes,
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             fileName);
+    }
+
+    private async Task<(decimal TotalArea, decimal LivingArea)> GetPersonAreaAsync(Person person)
+    {
+        // Якщо особа прив'язана до квартири
+        if (person.ApartmentId.HasValue)
+        {
+            var apartment = await _apartmentRepo.GetByIdAsync(person.ApartmentId.Value);
+
+            if (apartment != null)
+            {
+                return (
+                    apartment.TotalArea ?? 0,
+                    apartment.LivingArea ?? 0
+                );
+            }
+        }
+
+        // Якщо особа прив'язана до будинку
+        if (person.HouseId.HasValue)
+        {
+            var house = await _houseRepo.GetByIdAsync(person.HouseId.Value);
+
+            if (house != null)
+            {
+                return (
+                    house.TotalArea ?? 0,
+                    house.LivingArea ?? 0
+                );
+            }
+        }
+
+        // Сумісність зі старими записами без HouseId та ApartmentId
+        if (person.VillageStreetId.HasValue)
+        {
+            var house = (await _houseRepo.GetByVillageStreetIdAsync(
+                person.VillageStreetId.Value))
+                .FirstOrDefault(h => h.NumbOfHouse == person.NumbOfHouse);
+
+            if (house != null)
+            {
+                return (
+                    house.TotalArea ?? 0,
+                    house.LivingArea ?? 0
+                );
+            }
+        }
+
+        return (0, 0);
     }
 
     private static string CountToWords(int count) => count switch

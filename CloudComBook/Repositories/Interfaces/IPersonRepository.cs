@@ -33,4 +33,5 @@ public interface IPersonRepository
     Task<IEnumerable<Person>> GetByAddressAsync(int villageStreetId, string numbOfHouse, int? id);
 
     Task<string?> ValidateAddressAsync(Person person);
+    Task<IEnumerable<Person>> GetFamilyMembersAsync(Person person);
 }
