@@ -120,6 +120,12 @@ public class DocumentsController : ControllerBase
             fields["жителю"] = "жителю";
         }
 
+        if (person.ApartmentId != null)
+        {
+            fields["кв."] = "кв. " + person.ApartmentNumber ?? "";
+        }
+        else { fields["кв."] = ""; }
+
         var position = currentUser?.Position ?? "";
         fields["Посада_1"] = position;
         fields["Посада"] = position.Length >= 8 ? position.Substring(0, 8) : position;
