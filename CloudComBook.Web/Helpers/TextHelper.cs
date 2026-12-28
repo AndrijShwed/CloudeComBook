@@ -24,13 +24,16 @@ public static class TextHelper
 
         for (int i = 0; i < chars.Length; i++)
         {
-            if (char.IsWhiteSpace(chars[i]) || chars[i] == '-' || chars[i] == '\'')
+            if (char.IsWhiteSpace(chars[i]) || chars[i] == '-')
             {
                 capitalizeNext = true;
                 continue;
             }
 
-            chars[i] = capitalizeNext ? char.ToUpper(chars[i]) : char.ToLower(chars[i]);
+            chars[i] = capitalizeNext
+                ? char.ToUpper(chars[i])
+                : char.ToLower(chars[i]);
+
             capitalizeNext = false;
         }
 
