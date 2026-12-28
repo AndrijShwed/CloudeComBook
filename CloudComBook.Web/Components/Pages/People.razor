@@ -205,6 +205,7 @@
                         </MudItem>
 
                         @* Будинок *@
+                        @* Будинок *@
                         <MudItem xs="12" sm="4" md="2">
                             <MudAutocomplete T="string"
                                              Label="Будинок"
@@ -215,6 +216,7 @@
                                              CoerceText="true"
                                              CoerceValue="true"
                                              Immediate="true"
+                                             MaxItems="1000"
                                              Variant="Variant.Outlined"
                                              Clearable="true"
                                              Disabled="Vm.Filter.StreetId == null"
