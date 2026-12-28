@@ -20,7 +20,6 @@ public class JwtAuthorizationHandler : DelegatingHandler
         CancellationToken cancellationToken)
     {
         var context = _httpContextAccessor.HttpContext;
-
         var user = context?.User;
 
         var token = user?.FindFirst("AccessToken")?.Value;
@@ -33,24 +32,27 @@ public class JwtAuthorizationHandler : DelegatingHandler
         else
         {
             _logger.LogWarning(
-                "JWT не знайдено в HttpContext. HttpContext доступний: {ContextAvailable}, користувач авторизований: {Authenticated}",
+                "JWT DEBUG: Token not found. ContextAvailable={ContextAvailable}, Authenticated={Authenticated}",
                 context != null,
                 user?.Identity?.IsAuthenticated);
         }
 
-        // Передавання вибраної громади супер-адміністратора
-        if (context != null
-            && user?.IsInRole("superadmin") == true
-            && int.TryParse(
-                context.Request.Cookies["community_id"],
-                out var communityId)
+        var isSuperAdmin = user?.IsInRole("superadmin") == true;
+        var communityCookie = context?.Request.Cookies["community_id"];
+
+
+        if (isSuperAdmin
+            && int.TryParse(communityCookie, out var communityId)
             && communityId > 0)
         {
             request.Headers.Remove("X-Community-Id");
-            request.Headers.Add(
-                "X-Community-Id",
-                communityId.ToString());
+            request.Headers.Add("X-Community-Id", communityId.ToString());
         }
+
+        var outgoingCommunityId =
+            request.Headers.TryGetValues("X-Community-Id", out var values)
+                ? values.FirstOrDefault()
+                : "NOT SET";
 
         return base.SendAsync(request, cancellationToken);
     }

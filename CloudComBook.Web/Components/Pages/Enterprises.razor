@@ -1,5 +1,4 @@
-﻿```razor
-@page "/enterprises"
+﻿@page "/enterprises"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 
 @using CloudComBook.Shared.Models
@@ -98,26 +97,6 @@
                         }
                     </MudSelect>
                 </MudItem>
-
-                @* <MudItem xs="12" sm="6" md="2">
-                    <MudSelect T="int?"
-                               Label="Населений пункт"
-                               Value="_filter.VillageId"
-                               ValueChanged="OnVillageChanged"
-                               Variant="Variant.Outlined"
-                               Clearable="true"
-                               Disabled="_districtId == null && _villages.Count == 0"
-                               Margin="Margin.Dense"
-                               Dense="true">
-
-                        @foreach (var village in VillagesForDistrict)
-                        {
-                            <MudSelectItem T="int?" Value="@((int?)village.Id)">
-                                @village.Name
-                            </MudSelectItem>
-                        }
-                    </MudSelect>
-                </MudItem> *@
 
                 <MudItem xs="12" sm="6" md="2">
                     <MudSelect T="int?"
@@ -277,11 +256,20 @@
         _filter.StreetId.HasValue ||
         !string.IsNullOrWhiteSpace(_filter.HouseNumber);
 
+    // ---------- Завантаження ----------
+
     protected override async Task OnInitializedAsync()
     {
-        _districts = await Api.GetStarostynDistrictsAsync();
-        _villages = await Api.GetVillagesAsync();
-        _villageStreets = await Api.GetVillageStreetsAsync();
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _villages = await Api.GetVillagesAsync();
+            _villageStreets = await Api.GetVillageStreetsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Не вдалося завантажити округи та населені пункти. Оберіть громаду у верхній панелі.", Severity.Error);
+        }
     }
 
     private async Task SearchAsync()

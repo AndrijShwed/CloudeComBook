@@ -686,10 +686,34 @@ public class ApiService
         return await response.Content.ReadFromJsonAsync<Community>();
     }
 
-    public async Task<List<StarostynDistrict>> GetStarostynDistrictsAsync(int? communityId = null) =>
-        await _http.GetFromJsonAsync<List<StarostynDistrict>>(
-            communityId is int id ? $"api/StarostynDistricts?communityId={id}" : "api/StarostynDistricts")
-        ?? new List<StarostynDistrict>();
+    public async Task<List<StarostynDistrict>> GetStarostynDistrictsAsync(int? communityId = null)
+    {
+        var url = communityId is int id
+            ? $"api/StarostynDistricts?communityId={id}"
+            : "api/StarostynDistricts";
+
+        var response = await _http.GetAsync(url);
+        var content = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+        {
+            throw new HttpRequestException(
+                $"Помилка завантаження старостинських округів. " +
+                $"Код: {(int)response.StatusCode}. Відповідь API: {content}");
+        }
+
+        return System.Text.Json.JsonSerializer.Deserialize<List<StarostynDistrict>>(
+            content,
+            new System.Text.Json.JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            }) ?? new List<StarostynDistrict>();
+    }
+
+    //public async Task<List<StarostynDistrict>> GetStarostynDistrictsAsync(int? communityId = null) =>
+    //    await _http.GetFromJsonAsync<List<StarostynDistrict>>(
+    //        communityId is int id ? $"api/StarostynDistricts?communityId={id}" : "api/StarostynDistricts")
+    //    ?? new List<StarostynDistrict>();
 
     public async Task<(bool Success, string? Error)> CreateStarostynDistrictAsync(StarostynDistrictRequest request)
     {

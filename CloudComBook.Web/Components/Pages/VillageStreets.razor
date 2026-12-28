@@ -31,17 +31,17 @@
     <MudGrid Spacing="2">
 
         <MudItem xs="12" md="4">
-            <MudSelect T="int?" Label="Старостинський округ"
-                       Value="_selectedDistrictId"
-                       ValueChanged="OnDistrictChanged"
-                       ToStringFunc="@DistrictText"
-                       Clearable="true"
-                       Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true">
-                @foreach (var d in _districts.OrderBy(d => d.Name))
-                {
-                    <MudSelectItem @key="d.Id" T="int?" Value="@((int?)d.Id)">@d.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <MudAutocomplete T="int?"
+                             Label="Старостинський округ"
+                             Value="_selectedDistrictId"
+                             ValueChanged="OnDistrictChanged"
+                             SearchFunc="SearchDistrictsAsync"
+                             ToStringFunc="DistrictText"
+                             Clearable="true"
+                             ResetValueOnEmptyText="true"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Dense="true" />
         </MudItem>
 
         <MudItem xs="12" md="4">
@@ -148,6 +148,77 @@ else
     private int? _selectedVillageId;
     private string _streetSearch = "";
 
+    private bool _districtsLoaded;
+    private bool _loadingDistricts;
+    private Task? _districtsLoadTask;
+
+    private async Task<bool> EnsureDistrictsLoadedAsync()
+    {
+        if (_districtsLoaded)
+            return true;
+
+        if (_districtsLoadTask != null)
+        {
+            await _districtsLoadTask;
+            return _districtsLoaded;
+        }
+
+        _districtsLoadTask = LoadDistrictsCoreAsync();
+
+        try
+        {
+            await _districtsLoadTask;
+        }
+        finally
+        {
+            _districtsLoadTask = null;
+        }
+
+        return _districtsLoaded;
+    }
+
+    private async Task LoadDistrictsCoreAsync()
+    {
+        _loadingDistricts = true;
+
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _districtsLoaded = true;
+        }
+        catch (HttpRequestException)
+        {
+            _districts.Clear();
+            _districtsLoaded = false;
+
+            Snackbar.Add(
+                "Не вдалося завантажити округи. Оберіть громаду у верхній панелі.",
+                Severity.Warning);
+        }
+        finally
+        {
+            _loadingDistricts = false;
+        }
+    }
+
+    private async Task<IEnumerable<int?>> SearchDistrictsAsync(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        if (!await EnsureDistrictsLoadedAsync())
+            return Enumerable.Empty<int?>();
+
+        IEnumerable<StarostynDistrict> districts = _districts;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            districts = districts.Where(d =>
+                d.Name.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return districts.Select(d => (int?)d.Id).ToList();
+    }
+
     protected override async Task OnInitializedAsync()
     {
         await LoadAsync();
@@ -156,16 +227,18 @@ else
     private async Task LoadAsync()
     {
         _loading = true;
+
         try
         {
-            _districts = await Api.GetStarostynDistrictsAsync();
             _villages = await Api.GetVillagesAsync();
             _streets = await Api.GetStreetsAsync();
             _villageStreets = await Api.GetVillageStreetsAsync();
         }
         catch (HttpRequestException)
         {
-            Snackbar.Add("Не вдалося завантажити дані. Оновіть сторінку або увійдіть знову.", Severity.Error);
+            Snackbar.Add(
+                "Не вдалося завантажити населені пункти та вулиці.",
+                Severity.Error);
         }
         finally
         {
@@ -227,6 +300,8 @@ else
 
     private async Task OpenAddDialogAsync()
     {
+        if (!await EnsureDistrictsLoadedAsync())
+            return;
         var parameters = new DialogParameters<VillageStreetAddDialog>
         {
             { x => x.Districts, _districts },

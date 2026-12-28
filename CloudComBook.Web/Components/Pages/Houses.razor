@@ -7,6 +7,7 @@
 @using Microsoft.AspNetCore.Components.Authorization
 @using MudBlazor
 
+@inject AuthenticationStateProvider AuthenticationStateProvider
 @inject IDialogService DialogService
 @inject ApiService Api
 @inject ISnackbar Snackbar
@@ -38,25 +39,17 @@
 
         @* Старостинський округ *@
         <MudItem xs="12" md="3">
-            <MudSelect T="int?"
-                       Label="Старостинський округ"
-                       Value="Hm.Filter.StarostynDistrictId"
-                       ValueChanged="OnDistrictChanged"
-                       ToStringFunc="@DistrictText"
-                       Clearable="true"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense"
-                       Dense="true">
-
-                @foreach (var d in _districts.OrderBy(d => d.Name))
-                {
-                    <MudSelectItem @key="d.Id"
-                                   T="int?"
-                                   Value="@((int?)d.Id)">
-                        @d.Name
-                    </MudSelectItem>
-                }
-            </MudSelect>
+            <MudAutocomplete T="int?"
+                             Label="Старостинський округ"
+                             Value="Hm.Filter.StarostynDistrictId"
+                             ValueChanged="OnDistrictChanged"
+                             SearchFunc="SearchDistrictsAsync"
+                             ToStringFunc="DistrictText"
+                             Clearable="true"
+                             ResetValueOnEmptyText="true"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Dense="true" />
         </MudItem>
 
         @* Населений пункт *@
@@ -237,6 +230,46 @@ else
     private string? _selectedHouseNumber;
 
     private bool _loadingHouses;
+    private bool _districtsLoaded;
+    private bool _loadingDistricts;
+
+    private async Task<IEnumerable<int?>> SearchDistrictsAsync(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        if (!_districtsLoaded && !_loadingDistricts)
+        {
+            _loadingDistricts = true;
+
+            try
+            {
+                _districts = await Api.GetStarostynDistrictsAsync();
+                _districtsLoaded = true;
+            }
+            catch
+            {
+                Snackbar.Add(
+                    "Не вдалося завантажити округи. Оберіть громаду у верхній панелі.",
+                    Severity.Warning);
+
+                return Enumerable.Empty<int?>();
+            }
+            finally
+            {
+                _loadingDistricts = false;
+            }
+        }
+
+        IEnumerable<StarostynDistrict> districts = _districts;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            districts = districts.Where(d =>
+                d.Name.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return districts.Select(d => (int?)d.Id);
+    }
 
     // ---------- Вибір округу та населеного пункту ----------
 
@@ -302,9 +335,7 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        _districts = await Api.GetStarostynDistrictsAsync();
         _villages = await Api.GetVillagesAsync();
-
         _villageStreets = await Api.GetVillageStreetsAsync();
     }
 

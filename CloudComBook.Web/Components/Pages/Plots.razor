@@ -1,5 +1,4 @@
-﻿```razor
-@page "/plots"
+﻿@page "/plots"
 @attribute [Microsoft.AspNetCore.Authorization.Authorize]
 @using CloudComBook.Shared.Models
 @using CloudComBook.Shared.Filters
@@ -584,16 +583,19 @@
         return total.ToString("0.####");
     }
 
-    // ---------- Початкове завантаження ----------
+    // ---------- Завантаження ----------
 
     protected override async Task OnInitializedAsync()
     {
-        // Завантажуємо лише довідники для фільтрів.
-        _districts = await Api.GetStarostynDistrictsAsync();
-        _villages = await Api.GetVillagesAsync();
-        _villageStreets = await Api.GetVillageStreetsAsync();
-
-        // Ділянки не завантажуємо.
-        // Вони завантажуються лише після натискання кнопки "Пошук".
+        try
+        {
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _villages = await Api.GetVillagesAsync();
+            _villageStreets = await Api.GetVillageStreetsAsync();
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Не вдалося завантажити округи та населені пункти. Оберіть громаду у верхній панелі.", Severity.Error);
+        }
     }
 }

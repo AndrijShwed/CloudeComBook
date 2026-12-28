@@ -5,6 +5,7 @@
 
 @inject ApiService Api
 @inject IDialogService DialogService
+@inject ISnackbar Snackbar
 
 <MudDialog>
     <DialogContent>
@@ -152,35 +153,43 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _districts = await Api.GetStarostynDistrictsAsync();
-        _villages = await Api.GetVillagesAsync();
-        _villageStreets = await Api.GetVillageStreetsAsync();
-
-        // Відновлення адреси під час редагування підприємства
-        if (Item.VillageStreetId is int vsId)
+        try
         {
-            var vs = _villageStreets.FirstOrDefault(x => x.Id == vsId);
+            _districts = await Api.GetStarostynDistrictsAsync();
+            _villages = await Api.GetVillagesAsync();
+            _villageStreets = await Api.GetVillageStreetsAsync();
+       
 
-            if (vs != null)
+            // Відновлення адреси під час редагування підприємства
+            if (Item.VillageStreetId is int vsId)
             {
-                _villageId = vs.VillageId;
-                _streetId = vs.StreetId;
-                _selectedVillageStreetId = vs.Id;
+                var vs = _villageStreets.FirstOrDefault(x => x.Id == vsId);
 
-                var village = _villages.FirstOrDefault(v => v.Id == vs.VillageId);
+                if (vs != null)
+                {
+                    _villageId = vs.VillageId;
+                    _streetId = vs.StreetId;
+                    _selectedVillageStreetId = vs.Id;
 
-                if (village != null)
-                    _districtId = village.StarostynDistrictId;
+                    var village = _villages.FirstOrDefault(v => v.Id == vs.VillageId);
 
-                _availableStreets = _villageStreets
-                    .Where(x => x.VillageId == vs.VillageId && x.IsActive)
-                    .ToList();
+                    if (village != null)
+                        _districtId = village.StarostynDistrictId;
 
-                _availableHouses = (await Api.GetHousesByVillageStreetIdAsync(vsId))
-                    .OrderBy(h => GetHouseNumberSortKey(h.NumbOfHouse))
-                    .ThenBy(h => h.NumbOfHouse, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
+                    _availableStreets = _villageStreets
+                        .Where(x => x.VillageId == vs.VillageId && x.IsActive)
+                        .ToList();
+
+                    _availableHouses = (await Api.GetHousesByVillageStreetIdAsync(vsId))
+                        .OrderBy(h => GetHouseNumberSortKey(h.NumbOfHouse))
+                        .ThenBy(h => h.NumbOfHouse, StringComparer.OrdinalIgnoreCase)
+                        .ToList();
+                }
             }
+        }
+        catch (HttpRequestException)
+        {
+            Snackbar.Add("Не вдалося завантажити округи та населені пункти. Оберіть громаду у верхній панелі.", Severity.Error);
         }
     }
 
