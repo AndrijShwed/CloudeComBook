@@ -33,17 +33,17 @@ else
     <MudTable Items="@_users" Hover="true" Dense="true" FixedHeader="true"
               Height="calc(100vh - 330px)">
         <HeaderContent>
-            <MudTh Style="background-color: lightgreen;">Логін</MudTh>
-            <MudTh Style="background-color: lightgreen;">ПІБ</MudTh>
-            <MudTh Style="background-color: lightgreen;">Роль</MudTh>
-            <MudTh Style="background-color: lightgreen;">Старостинський округ</MudTh>
-            <MudTh Style="background-color: lightgreen;">Посада</MudTh>
-            <MudTh Style="background-color: lightgreen;">Активний</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Логін</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">ПІБ</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Роль</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Старостинський округ</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Посада</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black;">Активний</MudTh>
             @if (_isSuperAdmin)
             {
-                <MudTh Style="background-color: lightgreen;">Громада</MudTh>
+                <MudTh Style="background-color: lightgreen; color: black;">Громада</MudTh>
             }
-            <MudTh Style="background-color: lightgreen;">Дії</MudTh>
+            <MudTh Style="background-color: lightgreen; color: black">Дії</MudTh>
         </HeaderContent>
         <RowTemplate>
             <MudTd DataLabel="Логін">@context.Login</MudTd>
