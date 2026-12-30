@@ -134,7 +134,7 @@
                     <MudGrid Spacing="2">
 
                         @* Старостинський округ *@
-                        <MudItem xs="12" sm="8" md="4">
+                        @* <MudItem xs="12" sm="8" md="4">
                             <MudSelect T="int?"
                                        Label="Старостинський округ"
                                        Style="width: 100%;"
@@ -156,6 +156,21 @@
                                 }
 
                             </MudSelect>
+                        </MudItem> *@
+
+                        @*  @* Старостинський округ *@
+                        <MudItem xs="12" md="3">
+                            <MudAutocomplete T="int?"
+                                             Label="Старостинський округ"
+                                             Value="Vm.Filter.StarostynDistrictId"
+                                             ValueChanged="Vm.OnDistrictChanged"
+                                             SearchFunc="SearchDistrictsAsync"
+                                             ToStringFunc="DistrictText"
+                                             Clearable="true"
+                                             ResetValueOnEmptyText="true"
+                                             Variant="Variant.Outlined"
+                                             Margin="Margin.Dense"
+                                             Dense="true" />
                         </MudItem>
 
                         @* Населений пункт *@
@@ -425,6 +440,19 @@
 @code
 {
     private List<StarostynDistrict> _districts = new();
+    private List<Village> _villages = new();
+
+    private List<VillageStreet> _villageStreets = new();
+    private List<VillageStreet> _availableStreets = new();
+    private List<House> _houses = new();
+
+    private int? _selectedVillageId;
+    private int? _selectedVillageStreetId;
+    private string? _selectedHouseNumber;
+
+    private bool _loadingHouses;
+    private bool _districtsLoaded;
+    private bool _loadingDistricts;
 
     // ---------- Вибір округу та населеного пункту ----------
 
@@ -444,6 +472,44 @@
         id.HasValue
             ? Vm.Villages.FirstOrDefault(v => v.Id == id)?.Name
             : null;
+
+    private async Task<IEnumerable<int?>> SearchDistrictsAsync(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        if (!_districtsLoaded && !_loadingDistricts)
+        {
+            _loadingDistricts = true;
+
+            try
+            {
+                _districts = await Api.GetStarostynDistrictsAsync();
+                _districtsLoaded = true;
+            }
+            catch
+            {
+                Snackbar.Add(
+                    "Не вдалося завантажити округи. Оберіть громаду у верхній панелі.",
+                    Severity.Warning);
+
+                return Enumerable.Empty<int?>();
+            }
+            finally
+            {
+                _loadingDistricts = false;
+            }
+        }
+
+        IEnumerable<StarostynDistrict> districts = _districts;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            districts = districts.Where(d =>
+                d.Name.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return districts.Select(d => (int?)d.Id);
+    }
 
     // ---------- Пошук номерів будинків ----------
 
@@ -472,7 +538,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        _districts = await Api.GetStarostynDistrictsAsync();
+        // _districts = await Api.GetStarostynDistrictsAsync();
 
         await Vm.InitializeAsync();
     }
