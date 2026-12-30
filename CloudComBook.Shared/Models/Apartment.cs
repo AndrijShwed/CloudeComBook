@@ -17,4 +17,7 @@ public class Apartment
     public string? StreetName { get; set; }
 
     public int ResidentsCount { get; set; }
+    public string? OwnerLastName { get; set; }
+    public string? OwnerName { get; set; }
+    public string? OwnerSurname { get; set; }
 }

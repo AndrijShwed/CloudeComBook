@@ -1,5 +1,6 @@
 ﻿@using CloudComBook.Shared.Models
 @using CloudComBook.Web.Services
+@using CloudComBook.Web.Helpers
 @using MudBlazor
 
 @inject ApiService Api
@@ -9,7 +10,17 @@
     <DialogContent>
         <MudForm @ref="_form">
             <MudGrid Spacing="2">
+                <MudTextField Value="Item.OwnerLastName" Immediate="true"
+                              ValueChanged="@((string? v) => Item.OwnerLastName = TextHelper.CapitalizeWords(v))"
+                              Label="Прізвище власника" />
 
+                <MudTextField Value="Item.OwnerName" Immediate="true"
+                              ValueChanged="@((string? v) => Item.OwnerName = TextHelper.CapitalizeWords(v))"
+                              Label="Ім'я власника" />
+
+                <MudTextField Value="Item.OwnerSurname" Immediate="true"
+                              ValueChanged="@((string? v) => Item.OwnerSurname = TextHelper.CapitalizeWords(v))"
+                              Label="По батькові власника" />
                 <MudItem xs="12">
                     <MudTextField T="string"
                                   @bind-Value="Item.ApartmentNumber"

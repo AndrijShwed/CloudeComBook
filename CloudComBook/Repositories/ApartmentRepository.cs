@@ -24,6 +24,9 @@ public class ApartmentRepository : IApartmentRepository
         a.total_rooms AS TotalRooms,
         a.total_area AS TotalArea,
         a.living_area AS LivingArea,
+        a.owner_lastname AS OwnerLastName, 
+        a.owner_name AS OwnerName, 
+        a.owner_surname AS OwnerSurname,
         h.numb_of_house AS HouseNumber,
         h.villagestreetId AS VillageStreetId,
         v.name AS VillageName,
@@ -86,9 +89,9 @@ public class ApartmentRepository : IApartmentRepository
 
         return await conn.ExecuteScalarAsync<int>(
             @"INSERT INTO apartments
-            (house_id, apartment_number, total_rooms, total_area, living_area)
+            (house_id, apartment_number, total_rooms, total_area, living_area, owner_lastname, owner_name, owner_surname)
           VALUES
-            (@HouseId, @ApartmentNumber, @TotalRooms, @TotalArea, @LivingArea);
+            (@HouseId, @ApartmentNumber, @TotalRooms, @TotalArea, @LivingArea, @OwnerLastName, @OwnerName, @OwnerSurname);
 
           SELECT LAST_INSERT_ID();",
             new
@@ -112,7 +115,10 @@ public class ApartmentRepository : IApartmentRepository
                a.apartment_number = @ApartmentNumber,
                a.total_rooms = @TotalRooms,
                a.total_area = @TotalArea,
-               a.living_area = @LivingArea
+               a.living_area = @LivingArea,
+               a.owner_lastname = @OwnerLastName, 
+               a.owner_name = @OwnerName, 
+               a.owner_surname = @OwnerSurname
            WHERE a.id = @Id
              AND {Scope}",
             new
@@ -122,6 +128,9 @@ public class ApartmentRepository : IApartmentRepository
                 apartment.TotalRooms,
                 apartment.TotalArea,
                 apartment.LivingArea,
+                apartment.OwnerLastName,
+                apartment.OwnerName,
+                apartment.OwnerSurname,
                 communityId = _user.CommunityId
             });
 

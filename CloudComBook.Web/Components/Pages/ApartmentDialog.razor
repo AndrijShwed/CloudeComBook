@@ -46,19 +46,32 @@
             {
                 <MudTable Items="_apartments" Dense="true" Hover="true" Striped="true">
                     <HeaderContent>
-                        <MudTh>№ квартири</MudTh>
-                        <MudTh Align="Align.Center">Кімнат</MudTh>
-                        <MudTh Align="Align.Right">Загальна площа</MudTh>
-                        <MudTh Align="Align.Right">Житлова площа</MudTh>
-                        <MudTh Align="Align.Center">Мешканців</MudTh>
-                        <MudTh Align="Align.Center">Дії</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;">№ квартири</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;">Прізвище власника</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;">Ім'я власника</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;">По батькові власника</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;" Align="Align.Center">Кімнат</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;" Align="Align.Right">Загальна площа</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;" Align="Align.Right">Житлова площа</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;" Align="Align.Center">Мешканців</MudTh>
+                        <MudTh Style="background-color: lightgreen; color: black;" Align="Align.Center">Дії</MudTh>
                     </HeaderContent>
 
                     <RowTemplate>
                         <MudTd DataLabel="№ квартири">
-                            <MudText Typo="Typo.body1">
-                                <b>@context.ApartmentNumber</b>
-                            </MudText>
+                            <MudText Typo="Typo.body1"><b>@context.ApartmentNumber</b></MudText>
+                        </MudTd>
+
+                        <MudTd DataLabel="Прізвище власника">
+                            @(string.IsNullOrWhiteSpace(context.OwnerLastName) ? "—" : context.OwnerLastName)
+                        </MudTd>
+
+                        <MudTd DataLabel="Ім'я власника">
+                            @(string.IsNullOrWhiteSpace(context.OwnerName) ? "—" : context.OwnerName)
+                        </MudTd>
+
+                        <MudTd DataLabel="По батькові власника">
+                            @(string.IsNullOrWhiteSpace(context.OwnerSurname) ? "—" : context.OwnerSurname)
                         </MudTd>
 
                         <MudTd DataLabel="Кімнат" Align="Align.Center">
@@ -194,6 +207,10 @@
             HouseId = apartment.HouseId,
             ApartmentNumber = apartment.ApartmentNumber,
 
+            OwnerLastName = apartment.OwnerLastName,
+            OwnerName = apartment.OwnerName,
+            OwnerSurname = apartment.OwnerSurname,
+
             TotalRooms = apartment.TotalRooms,
             TotalArea = apartment.TotalArea,
             LivingArea = apartment.LivingArea
@@ -213,7 +230,7 @@
         var options = new DialogOptions
         {
             CloseButton = true,
-            MaxWidth = MaxWidth.Small,
+            MaxWidth = MaxWidth.ExtraLarge,
             FullWidth = true,
             BackdropClick = false
         };

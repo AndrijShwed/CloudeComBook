@@ -76,7 +76,7 @@
         </MudItem>
 
         @* Вулиця *@
-        <MudItem xs="12" md="2">
+        @* <MudItem xs="12" md="2">
             <MudSelect T="int?"
                        Label="Вулиця"
                        Value="_selectedVillageStreetId"
@@ -92,23 +92,33 @@
                     </MudSelectItem>
                 }
             </MudSelect>
+        </MudItem> *@
+        @* Вулиця *@
+        <MudItem xs="12" md="2">
+            <MudAutocomplete T="int?"
+                             Label="Вулиця"
+                             Value="_selectedVillageStreetId"
+                             ValueChanged="OnStreetChangedAsync"
+                             SearchFunc="SearchStreetsAsync"
+                             ToStringFunc="StreetText"
+                             CoerceText="true"
+                             CoerceValue="false"
+                             Clearable="true"
+                             Disabled="_selectedVillageId == null"
+                             ResetValueOnEmptyText="false" />
         </MudItem>
 
         @* Номер будинку *@
         <MudItem xs="12" md="2">
-            <MudSelect T="string"
-                       Label="Номер будинку"
-                       @bind-Value="_selectedHouseNumber"
-                       Disabled="_selectedVillageId == null"
-                       Clearable="true">
-
-                @foreach (var number in AvailableHouseNumbers)
-                {
-                    <MudSelectItem T="string" Value="@number">
-                        @number
-                    </MudSelectItem>
-                }
-            </MudSelect>
+            <MudAutocomplete T="string"
+                             Label="Номер будинку"
+                             @bind-Value="_selectedHouseNumber"
+                             SearchFunc="SearchHouseNumbersAsync"
+                             CoerceText="true"
+                             CoerceValue="true"
+                             Clearable="true"
+                             Disabled="_selectedVillageId == null"
+                             ResetValueOnEmptyText="false" />
         </MudItem>
 
     </MudGrid>
@@ -508,7 +518,7 @@ else
 
         var options = new DialogOptions
         {
-            MaxWidth = MaxWidth.Medium,
+            MaxWidth = MaxWidth.ExtraLarge,
             FullWidth = true,
             CloseButton = true,
             BackdropClick = false
@@ -545,5 +555,44 @@ else
         {
             Snackbar.Add(error ?? "Не вдалося видалити", Severity.Error);
         }
+    }
+
+    private Task<IEnumerable<string>> SearchHouseNumbersAsync(
+    string value,
+    CancellationToken cancellationToken)
+    {
+        IEnumerable<string> numbers = AvailableHouseNumbers;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            numbers = numbers.Where(n =>
+                n.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(numbers);
+    }
+    private string? StreetText(int? id)
+    {
+        if (!id.HasValue)
+            return null;
+
+        return _availableStreets
+            .FirstOrDefault(x => x.Id == id.Value)?.StreetName;
+    }
+
+    private Task<IEnumerable<int?>> SearchStreetsAsync(
+        string value,
+        CancellationToken cancellationToken)
+    {
+        IEnumerable<VillageStreet> streets = _availableStreets;
+
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            streets = streets.Where(x =>
+                x.StreetName.Contains(value, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return Task.FromResult(
+            streets.Select(x => (int?)x.Id));
     }
 }
